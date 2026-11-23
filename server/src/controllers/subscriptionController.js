@@ -644,6 +644,7 @@ export async function adminDirectRenew(req, res) {
             "subscription.lastPaymentReceivedDate": now.toISOString(),
             "limits.productMonthlyLimit": selectedPlan.productMonthlyLimit || 50,
             "limits.maxImagesPerProduct": selectedPlan.maxImagesPerProduct || 8,
+            ...(adminNotes ? { "subscription.adminNotes": adminNotes } : {}),
             isActive: true,
             updatedAt: now.toISOString(),
           },
@@ -704,7 +705,14 @@ export async function adminDirectRenew(req, res) {
       targetType: "store",
       targetId: store._id,
       targetName: store.storeName,
-      details: { planId: selectedPlan.planId, planName: selectedPlan.name, durationDays: days, expiresAt, emailFailed: Boolean(emailWarning) },
+      details: {
+        planId: selectedPlan.planId,
+        planName: selectedPlan.name,
+        durationDays: days,
+        expiresAt,
+        emailFailed: Boolean(emailWarning),
+        ...(adminNotes ? { adminNotes } : {}),
+      },
     });
 
     return res.json({

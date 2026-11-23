@@ -12,6 +12,10 @@ export async function signMediaUpload(req, res) {
       return res.status(404).json({ message: "Store not found" });
     }
 
+    if (store.removalStatus === "pending_deletion") {
+      return res.status(403).json({ message: "Store is pending removal. Media upload signing is disabled." });
+    }
+
     const signedParams = signUploadParams({ storeId: store._id });
 
     return res.status(200).json({

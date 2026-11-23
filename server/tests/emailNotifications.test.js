@@ -93,7 +93,7 @@ describe("Email Notifications and Failure Handling (E1)", () => {
 
       assert.equal(sentEmails.length, 1);
       const adminAlert = sentEmails[0];
-      assert.equal(adminAlert.to, "admin@bharatshopy.com");
+      assert.equal(adminAlert.to, process.env.ADMIN_EMAIL || "admin@bharatshopy.com");
       assert.match(adminAlert.subject, /New Vendor Application: Swadeshi Handlooms/);
       assert.match(adminAlert.text, /weaver@example.com/);
 

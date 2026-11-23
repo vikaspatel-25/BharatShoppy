@@ -188,8 +188,9 @@ describe("Vendor Application and Approval Flow (A3)", () => {
       );
       assert.ok(applicantEmail, "Applicant must receive confirmation");
 
+      const expectedAdmin = process.env.ADMIN_EMAIL || "admin@bharatshopy.com";
       const adminAlert = sentEmails.find(
-        (e) => e.to === "admin@bharatshopy.com" && e.subject.includes("New Vendor Application")
+        (e) => e.to === expectedAdmin && e.subject.includes("New Vendor Application")
       );
       assert.ok(adminAlert, "Admin must receive alert");
     });
