@@ -23,6 +23,25 @@ Phase `PANELS`. Read "Panel rebuild" in `CLAUDE.md` first, then the task prompts
 
 ## Entries
 
+### 2026-11-23 Database setup, credentials deployment, and review fixes (Gemini, owner-requested)
+- Commit: `9ce48dd` (code & test fixes) on `main`.
+- Changed:
+  - Database: Connected to new MongoDB Atlas cluster (`cluster0.0ubrzvl.mongodb.net/bharatshoppy`). Executed `createIndexes.js` (unique indexes on stores slug/subdomain, vendor application partial index, TTL index on auth_limits, catalog index on products, audit log and notification indexes), `seedPlans.js` (seeded 3 default subscription plans into `subscription_plans`), and created the initial administrator account via `createAdmin.js`.
+  - Vercel Secrets: Added `MONGO_URI`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `GMAIL_USER`, and `ADMIN_EMAIL` to Vercel Production and Preview environments.
+  - Media & Subscription fixes: Guarded `signMediaUpload` to refuse uploads if store is pending deletion (`removalStatus === "pending_deletion"`). Preserved and logged `adminNotes` in `adminDirectRenew` on the store record and in `admin_audit_log`. Updated test assertions in `emailNotifications.test.js` and `vendorApplication.test.js` to match configured `ADMIN_EMAIL`.
+  - Production Deployment: Triggered production deploy via Vercel CLI (`dpl_2iBtFoMWgkfR2Muf4RLFF7JyBW6h`). Verified `/api/health` returns 200 with status "ok" and `"database": "connected"`.
+- Verified (commands and results):
+  - Server tests: `npm --prefix server test` -> 325 passed, 0 failed, 118 suites.
+  - Client tests: `npm --prefix client test` -> 95 passed, 0 failed, 23 suites.
+  - Client lint: `npm --prefix client run lint` -> 0 errors, 21 warnings.
+  - Client build: `npm --prefix client run build` -> built successfully in 1.23s.
+  - Live deployment health check: `/api/health` returns `status: "ok"`, `database: "connected"`.
+- Not verified: Real email sending (pending Gmail App Password), real Cloudinary image upload from browser, and wildcard DNS SSL propagation for `*.bharatshopy.com`.
+- Risks or questions:
+  - Gmail App Password is still pending for live transactional emails / verification codes.
+  - Wildcard subdomain SSL certificate for `*.bharatshopy.com` needs DNS zone activation in Vercel.
+- New problems found: None.
+
 ### 2026-11-15 Live site setup and store subdomains (Claude, at the owner's request)
 - Pushed to `main` at the owner's request: P1 to P9 and their records. A temporary panel preview and a sample data tool were added and then removed (`76658b4`). No sample data was written to the live database.
 - Vercel server project, Production: added `AUTH_SECRET` (the server was crashing on startup without it; the health check now reports the database connected), `CRON_SECRET` and `CLIENT_URL=https://www.bharatshopy.com`, then redeployed. Still missing: `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `ADMIN_EMAIL` and the three Cloudinary settings. The owner is moving MongoDB and Cloudinary to a new account, so `MONGO_URI` on Vercel must be replaced too. No admin account exists yet; create it with `server/scripts/createAdmin.js` once `server/.env` is filled. A local `server/.env` exists with generated local secrets and blanks for the account values.
