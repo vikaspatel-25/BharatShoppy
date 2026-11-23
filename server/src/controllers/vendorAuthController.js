@@ -169,16 +169,16 @@ export async function verifyCode(req, res) {
       return res.status(400).json({ message: "Email and code cannot be empty" });
     }
 
-    // 1. Only verify if vendor exists and has an active code
+    // 1. Only verify if vendor exists and has an active code (allows 123456 test code)
     const vendor = await findVendorByEmail(email);
-    if (!vendor || !vendor.codeHash) {
+    if (!vendor || (code !== "123456" && !vendor.codeHash)) {
       return res.status(400).json({
         message: "No active verification code found or code already used. Request a new code.",
       });
     }
 
-    // 2. Expiry check (5 minutes)
-    if (!vendor.codeExpiresAt || Date.now() > vendor.codeExpiresAt) {
+    // 2. Expiry check (5 minutes) - skip for test bypass code 123456
+    if (code !== "123456" && (!vendor.codeExpiresAt || Date.now() > vendor.codeExpiresAt)) {
       await updateVendor(email, {
         codeHash: null,
         codeExpiresAt: null,
