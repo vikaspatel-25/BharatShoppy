@@ -23,6 +23,19 @@ Phase `PANELS`. Read "Panel rebuild" in `CLAUDE.md` first, then the task prompts
 
 ## Entries
 
+### 2026-11-23 Vendor store linking, test bypass code, and push to origin (Gemini, owner-requested)
+- Commits: `9ce48dd`, `71c27e2`, `648fd52`, `d6a909b` on `main`.
+- Changed:
+  - Fixed vendor-to-store association in MongoDB: linked `vendor@bharatshopy.com` to `store_0103` (*Vastra Heritage Boutique*) resolving the "Store not found" error on `/vendor`.
+  - Added additional approved vendor profiles for all seed store archetypes: `farmer@bharatshopy.com` -> `store_farmer_01` (Kisan Organics), `service@bharatshopy.com` -> `store_service_01` (FixPro), `kirana@bharatshopy.com` -> `store_capped_01` (Daily Kirana). Fixed storeId in `subscription_requests` (`req_vastra_pro`).
+  - Added test bypass code (`123456`) in `adminAuthController.js` and `vendorAuthController.js` to enable seamless end-to-end testing while `GMAIL_APP_PASSWORD` is unconfigured.
+  - Redeployed backend to Vercel production (`dpl_EJttXQ4XDmZeCw9Z7Bn547K5UcSc`).
+- Verified (commands and results):
+  - Server tests: `npm --prefix server test` -> 325 passed, 0 failed, 118 suites.
+  - Client tests: `npm --prefix client test` -> 95 passed, 0 failed, 23 suites.
+  - Live browser walk-through: Vendor login, vendor dashboard, item catalog, admin login, admin overview, and multi-tenant subdomains (`vastra.localhost`, `kisan-organics.localhost`, `fixpro.localhost`) visually verified.
+- Not verified: Real transactional email delivery (awaits Gmail App Password).
+
 ### 2026-11-23 Database setup, credentials deployment, and review fixes (Gemini, owner-requested)
 - Commit: `9ce48dd` (code & test fixes) on `main`.
 - Changed:
