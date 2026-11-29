@@ -307,7 +307,7 @@ I am interested in this product. Please share availability and further details.`
                 ) : (
                   <img
                     src={getProductFallbackImage(
-                      product.entityType || store?.entityType,
+                      product.entityType || product.store?.entityType,
                       product.category
                     )}
                     alt="Product image unavailable"
@@ -346,7 +346,7 @@ I am interested in this product. Please share availability and further details.`
                       ) : (
                         <img
                           src={getProductFallbackImage(
-                            product.entityType || store?.entityType,
+                            product.entityType || product.store?.entityType,
                             product.category
                           )}
                           alt="Product image unavailable"

@@ -66,7 +66,7 @@ import {
   getNotifications,
   markNotificationRead,
 } from "../controllers/adminActivityController.js";
-import { listListings, hideListing, restoreListing } from "../controllers/adminListingController.js";
+import { listListings, hideListing, restoreListing, deleteListing, bulkDeleteListings } from "../controllers/adminListingController.js";
 
 import {
   requireAdmin,
@@ -117,8 +117,10 @@ router.post("/admin/notifications/mark-read", requireAdmin, markNotificationRead
 
 // Admin listing moderation: hide with a reason, restore
 router.get("/admin/listings", requireAdmin, listListings);
+router.post("/admin/listings/bulk-delete", requireAdmin, bulkDeleteListings);
 router.post("/admin/listings/:productId/hide", requireAdmin, hideListing);
 router.post("/admin/listings/:productId/restore", requireAdmin, restoreListing);
+router.delete("/admin/listings/:productId", requireAdmin, deleteListing);
 
 // Admin plan editor: plans are edited and switched off, never created or deleted here
 router.get("/admin/plans", requireAdmin, listAdminPlans);

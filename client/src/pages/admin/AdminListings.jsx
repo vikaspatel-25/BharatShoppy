@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Eye, EyeOff, Loader2, Package } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, Loader2, Package, Trash2 } from "lucide-react";
 import { EmptyState, Field, FilterTabs, LoadingState, Modal, Notice, PageHeader, SearchInput, StatusBadge, inputClass } from "@/components/panel/ui";
 import { ClampedName, EmailWarning, Pager } from "@/components/admin/adminParts";
 import { ItemThumb } from "@/components/vendor/vendorParts";
@@ -25,6 +25,10 @@ export default function AdminListings() {
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState("");
   const [busyId, setBusyId] = useState(null);
+  const [selected, setSelected] = useState(() => new Set());
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -49,6 +53,7 @@ export default function AdminListings() {
     const r = await adminRequest(`/api/admin/listings?${params}`);
     if (r.ok) {
       setResult(r.data);
+      setSelected(new Set());
       setLoadError("");
     } else {
       setResult((prev) => prev || { listings: [], total: 0 });
@@ -97,7 +102,49 @@ export default function AdminListings() {
     await after(r, `“${item.productName}” is no longer hidden. It shows again if the vendor has it switched on.`);
   };
 
+  const deleteOne = async () => {
+    const item = confirmDelete;
+    if (!item) return;
+    setBusyId(item.productId);
+    const r = await adminRequest(`/api/admin/listings/${encodeURIComponent(item.productId)}`, { method: "DELETE" });
+    setBusyId(null);
+    setConfirmDelete(null);
+    await after(r, `“${item.productName}” has been permanently deleted.`);
+  };
+
+  const deleteSelected = async () => {
+    const productIds = Array.from(selected);
+    if (productIds.length === 0) return;
+    setBulkBusy(true);
+    const r = await adminRequest("/api/admin/listings/bulk-delete", { method: "POST", body: { productIds } });
+    setBulkBusy(false);
+    setConfirmBulkDelete(false);
+    const count = r.data?.deletedCount ?? productIds.length;
+    await after(r, `Permanently deleted ${count} listing${count === 1 ? "" : "s"}.`);
+  };
+
   const rows = result?.listings || [];
+  const allSelected = rows.length > 0 && rows.every((item) => selected.has(item.productId));
+
+  const toggle = (id) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      rows.forEach((item) => {
+        if (allSelected) next.delete(item.productId);
+        else next.add(item.productId);
+      });
+      return next;
+    });
+  };
   const totalPages = result ? Math.max(1, Math.ceil((result.total || 0) / PAGE_SIZE)) : 1;
 
   return (
@@ -157,51 +204,86 @@ export default function AdminListings() {
       ) : rows.length === 0 ? (
         <EmptyState icon={Package} title="No listings match" description={query || storeId || state !== "all" ? "Try a different search or filter." : undefined} />
       ) : (
-        <ul className="card divide-y divide-stone-100 overflow-hidden">
-          {rows.map((item) => {
-            const busy = busyId === item.productId;
-            return (
-              <li key={item.productId} className="flex flex-wrap items-start gap-3 px-4 py-4 sm:flex-nowrap sm:items-center sm:px-5">
-                <ItemThumb product={{ images: item.image ? [item.image] : [], category: item.category }} entityType="shopkeeper" size="size-12" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-stone-900">
-                    <ClampedName>{item.productName}</ClampedName>
-                  </p>
-                  <p className="text-sm text-stone-500">
-                    <ClampedName>{item.storeName || item.storeId}</ClampedName>
-                  </p>
-                  <div className="mt-1 flex flex-wrap items-center gap-2">
-                    <span className="text-sm text-stone-600">{formatItemPrice(item)}</span>
-                    {item.hidden ? <StatusBadge tone="danger">Hidden</StatusBadge> : <StatusBadge tone="success">Not hidden</StatusBadge>}
-                    {!item.vendorActive && <StatusBadge tone="neutral">Switched off by vendor</StatusBadge>}
+        <>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-2.5">
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-stone-700">
+              <input
+                type="checkbox"
+                checked={allSelected}
+                onChange={toggleAll}
+                className="size-4 rounded border-stone-300 text-orange-600 focus:ring-blue-500"
+              />
+              Select all on this page ({rows.length})
+            </label>
+            {selected.size > 0 && (
+              <button type="button" className="btn btn-danger btn-sm" disabled={bulkBusy} onClick={() => setConfirmBulkDelete(true)}>
+                <Trash2 size={15} aria-hidden="true" /> Delete selected ({selected.size})
+              </button>
+            )}
+          </div>
+          <ul className="card divide-y divide-stone-100 overflow-hidden">
+            {rows.map((item) => {
+              const busy = busyId === item.productId;
+              const isSelected = selected.has(item.productId);
+              return (
+                <li key={item.productId} className="flex flex-wrap items-start gap-3 px-4 py-4 sm:flex-nowrap sm:items-center sm:px-5">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggle(item.productId)}
+                    aria-label={`Select ${item.productName}`}
+                    className="mt-1 size-4 shrink-0 rounded border-stone-300 text-orange-600 focus:ring-blue-500 sm:mt-0"
+                  />
+                  <ItemThumb product={{ images: item.image ? [item.image] : [], category: item.category }} entityType="shopkeeper" size="size-12" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-stone-900">
+                      <ClampedName>{item.productName}</ClampedName>
+                    </p>
+                    <p className="text-sm text-stone-500">
+                      <ClampedName>{item.storeName || item.storeId}</ClampedName>
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <span className="text-sm text-stone-600">{formatItemPrice(item)}</span>
+                      {item.hidden ? <StatusBadge tone="danger">Hidden</StatusBadge> : <StatusBadge tone="success">Not hidden</StatusBadge>}
+                      {!item.vendorActive && <StatusBadge tone="neutral">Switched off by vendor</StatusBadge>}
+                    </div>
+                    {item.hidden && item.moderation?.reason && <p className="mt-1 text-sm break-words text-red-800">Reason: {item.moderation.reason}</p>}
                   </div>
-                  {item.hidden && item.moderation?.reason && <p className="mt-1 text-sm break-words text-red-800">Reason: {item.moderation.reason}</p>}
-                </div>
-                <div className="ml-auto shrink-0">
-                  {item.hidden ? (
-                    <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => restore(item)} aria-label={`Restore ${item.productName}`}>
-                      {busy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />} Restore
-                    </button>
-                  ) : (
+                  <div className="ml-auto flex shrink-0 items-center gap-2">
+                    {item.hidden ? (
+                      <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => restore(item)} aria-label={`Restore ${item.productName}`}>
+                        {busy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />} Restore
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={busy}
+                        onClick={() => {
+                          setReason("");
+                          setReasonError("");
+                          setHiding(item);
+                        }}
+                        aria-label={`Hide ${item.productName}`}
+                      >
+                        <EyeOff size={15} aria-hidden="true" /> Hide
+                      </button>
+                    )}
                     <button
                       type="button"
-                      className="btn btn-secondary btn-sm"
+                      className="btn btn-danger btn-sm"
                       disabled={busy}
-                      onClick={() => {
-                        setReason("");
-                        setReasonError("");
-                        setHiding(item);
-                      }}
-                      aria-label={`Hide ${item.productName}`}
+                      onClick={() => setConfirmDelete(item)}
+                      aria-label={`Delete ${item.productName}`}
                     >
-                      <EyeOff size={15} aria-hidden="true" /> Hide
+                      <Trash2 size={15} aria-hidden="true" /> Delete
                     </button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
       <Pager page={page} totalPages={totalPages} onPage={setPage} total={result?.total} noun="listings" />
 
@@ -242,6 +324,51 @@ export default function AdminListings() {
               className={inputClass(reasonError)}
             />
           </Field>
+        </Modal>
+      )}
+
+      {confirmDelete && (
+        <Modal
+          title="Delete this listing permanently?"
+          subtitle="This cannot be undone. The listing will be removed from the database."
+          icon={Trash2}
+          busy={busyId === confirmDelete.productId}
+          onClose={() => setConfirmDelete(null)}
+          footer={
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn btn-secondary" disabled={busyId === confirmDelete.productId} onClick={() => setConfirmDelete(null)}>
+                Cancel
+              </button>
+              <button type="button" className="btn btn-danger" disabled={busyId === confirmDelete.productId} onClick={deleteOne}>
+                {busyId === confirmDelete.productId ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Trash2 size={16} aria-hidden="true" />} Delete permanently
+              </button>
+            </div>
+          }
+        >
+          <p className="text-sm font-medium break-words text-stone-900">{confirmDelete.productName}</p>
+          <p className="text-sm break-words text-stone-500">{confirmDelete.storeName || confirmDelete.storeId}</p>
+        </Modal>
+      )}
+
+      {confirmBulkDelete && (
+        <Modal
+          title={`Delete ${selected.size} selected listing${selected.size === 1 ? "" : "s"}?`}
+          subtitle="This cannot be undone. All selected listings will be permanently removed from the database."
+          icon={Trash2}
+          busy={bulkBusy}
+          onClose={() => setConfirmBulkDelete(false)}
+          footer={
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => setConfirmBulkDelete(false)}>
+                Cancel
+              </button>
+              <button type="button" className="btn btn-danger" disabled={bulkBusy} onClick={deleteSelected}>
+                {bulkBusy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Trash2 size={16} aria-hidden="true" />} Delete {selected.size} permanently
+              </button>
+            </div>
+          }
+        >
+          <p className="text-sm text-stone-700">You are about to permanently delete {selected.size} listing{selected.size === 1 ? "" : "s"} from this page.</p>
         </Modal>
       )}
     </>

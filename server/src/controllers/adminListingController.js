@@ -219,3 +219,66 @@ export async function restoreListing(req, res) {
     return res.status(500).json({ message: "Failed to restore the item." });
   }
 }
+
+/** DELETE /api/admin/listings/:productId — permanently delete a single listing. */
+export async function deleteListing(req, res) {
+  try {
+    const target = await loadTarget(req, res);
+    if (!target) return undefined;
+    const { database, product, store } = target;
+
+    const result = await database.collection("products").deleteOne({ _id: product._id });
+    if (result.deletedCount === 0) {
+      return res.status(404).json({ message: "Listing not found." });
+    }
+
+    await logAdminAction({
+      req,
+      action: "listing.delete",
+      targetType: "listing",
+      targetId: product._id,
+      targetName: product.productName,
+      details: { storeId: product.storeId, storeName: store?.storeName || null },
+    });
+
+    return res.json({ success: true, message: "Item permanently deleted." });
+  } catch (error) {
+    console.error("deleteListing error:", error);
+    return res.status(500).json({ message: "Failed to delete the item." });
+  }
+}
+
+/** POST /api/admin/listings/bulk-delete — permanently delete multiple listings. */
+export async function bulkDeleteListings(req, res) {
+  try {
+    const rawIds = req.body?.productIds;
+    if (!Array.isArray(rawIds) || rawIds.length === 0) {
+      return res.status(400).json({ message: "Select at least one item to delete." });
+    }
+    const productIds = [...new Set(rawIds.map((id) => String(id).trim()).filter(Boolean))].slice(0, 100);
+    if (productIds.length === 0) {
+      return res.status(400).json({ message: "Select at least one item to delete." });
+    }
+
+    const database = db();
+    const result = await database.collection("products").deleteMany({ _id: { $in: productIds } });
+
+    await logAdminAction({
+      req,
+      action: "listing.bulk_delete",
+      targetType: "listing",
+      targetId: `${productIds.length} items`,
+      targetName: `Bulk delete (${result.deletedCount})`,
+      details: { requestedCount: productIds.length, deletedCount: result.deletedCount, productIds },
+    });
+
+    return res.json({
+      success: true,
+      deletedCount: result.deletedCount,
+      message: `Deleted ${result.deletedCount} item${result.deletedCount === 1 ? "" : "s"}.`,
+    });
+  } catch (error) {
+    console.error("bulkDeleteListings error:", error);
+    return res.status(500).json({ message: "Failed to delete the selected items." });
+  }
+}

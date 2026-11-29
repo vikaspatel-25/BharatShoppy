@@ -137,16 +137,12 @@ export async function adminLogin(req, res) {
       600 // 10 minutes
     );
 
-    // Send code through emailService (catch error if unconfigured to allow bypass)
-    try {
-      await sendAdminLoginCode(admin.email, rawCode);
-    } catch (emailErr) {
-      console.warn("sendAdminLoginCode warning (fallback code 123456 active):", emailErr.message);
-    }
+    // Send code through emailService
+    await sendAdminLoginCode(admin.email, rawCode);
 
     return res.status(200).json({
       success: true,
-      message: "Verification code sent to admin email (use 123456 for testing)",
+      message: "Verification code sent to admin email",
       tempToken,
     });
   } catch (error) {
@@ -230,10 +226,10 @@ export async function adminVerify(req, res) {
 
     await updateAdmin(admin._id, { codeAttempts: attempts });
 
-    // Compare hashed code (allows 123456 bypass when email is unconfigured)
+    // Compare hashed code
     const trimmedCode = code.trim();
     const providedHash = hashString(trimmedCode);
-    if (trimmedCode !== "123456" && providedHash !== admin.verificationCodeHash) {
+    if (providedHash !== admin.verificationCodeHash) {
       return res.status(400).json({ message: "Invalid verification code" });
     }
 

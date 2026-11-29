@@ -603,15 +603,6 @@ function Store({ isolated = false, tenantSubdomain = null }) {
 
               {/* Action Buttons Ribbon */}
               <div className="flex flex-wrap items-center gap-2.5 shrink-0 pt-2 md:pt-0">
-                <button
-                  type="button"
-                  onClick={() => setQrModalOpen(true)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50/80 px-3 py-2.5 text-xs font-semibold text-orange-700 hover:bg-orange-100 transition-colors cursor-pointer"
-                  title="Generate QR Code Standee"
-                >
-                  <QrCode className="h-3.5 w-3.5 text-orange-600" />
-                  <span className="hidden sm:inline">Store QR</span>
-                </button>
                 {store.contact?.whatsapp && (
                   <button
                     type="button"
@@ -666,7 +657,7 @@ function Store({ isolated = false, tenantSubdomain = null }) {
               <button
                 type="button"
                 onClick={() => setActiveTab("products")}
-                className={`relative flex cursor-pointer items-center gap-2 py-3.5 text-xs sm:text-sm font-semibold transition-colors ${
+                className={`relative flex shrink-0 whitespace-nowrap cursor-pointer items-center gap-2 py-3.5 text-xs sm:text-sm font-semibold transition-colors ${
                   activeTab === "products"
                     ? "text-[#0f2747]"
                     : "text-slate-500 hover:text-slate-800"
@@ -685,7 +676,7 @@ function Store({ isolated = false, tenantSubdomain = null }) {
               <button
                 type="button"
                 onClick={() => setActiveTab("about")}
-                className={`relative flex cursor-pointer items-center gap-2 py-3.5 text-xs sm:text-sm font-semibold transition-colors ${
+                className={`relative flex shrink-0 whitespace-nowrap cursor-pointer items-center gap-2 py-3.5 text-xs sm:text-sm font-semibold transition-colors ${
                   activeTab === "about"
                     ? "text-[#0f2747]"
                     : "text-slate-500 hover:text-slate-800"
@@ -702,7 +693,7 @@ function Store({ isolated = false, tenantSubdomain = null }) {
                 <button
                   type="button"
                   onClick={() => setActiveTab("gallery")}
-                  className={`relative flex cursor-pointer items-center gap-2 py-3.5 text-xs sm:text-sm font-semibold transition-colors ${
+                  className={`relative flex shrink-0 whitespace-nowrap cursor-pointer items-center gap-2 py-3.5 text-xs sm:text-sm font-semibold transition-colors ${
                     activeTab === "gallery"
                       ? "text-[#0f2747]"
                       : "text-slate-500 hover:text-slate-800"
@@ -722,7 +713,7 @@ function Store({ isolated = false, tenantSubdomain = null }) {
               <button
                 type="button"
                 onClick={() => setActiveTab("contact")}
-                className={`relative flex cursor-pointer items-center gap-2 py-3.5 text-xs sm:text-sm font-semibold transition-colors ${
+                className={`relative flex shrink-0 whitespace-nowrap cursor-pointer items-center gap-2 py-3.5 text-xs sm:text-sm font-semibold transition-colors ${
                   activeTab === "contact"
                     ? "text-[#0f2747]"
                     : "text-slate-500 hover:text-slate-800"
