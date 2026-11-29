@@ -32,6 +32,8 @@ import {
   adminLogin,
   adminVerify,
   adminLogout,
+  requestAdminPasswordReset,
+  resetAdminPassword,
 } from "../controllers/adminAuthController.js";
 
 import {
@@ -103,6 +105,8 @@ router.post("/vendor/apply", submitApplication);
 router.post("/admin/auth/login", adminLogin);
 router.post("/admin/auth/verify", adminVerify);
 router.post("/admin/auth/logout", adminLogout);
+router.post("/admin/auth/forgot-password", requestAdminPasswordReset);
+router.post("/admin/auth/reset-password", resetAdminPassword);
 router.get("/admin/auth/me", requireAdmin, getAdminMe);
 
 // Admin panel data: dashboard totals, vendor directory, removal impact

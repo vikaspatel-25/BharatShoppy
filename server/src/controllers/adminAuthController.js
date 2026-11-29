@@ -80,12 +80,14 @@ async function updateAdmin(id, updateFields) {
  */
 export async function adminLogin(req, res) {
   try {
-    const { email, password } = req.body || {};
-    if (typeof email !== "string" || typeof password !== "string") {
+    const rawEmail = req.body?.email;
+    const password = req.body?.password;
+    if ((rawEmail !== undefined && typeof rawEmail !== "string") || typeof password !== "string") {
       return res.status(400).json({ message: "Email and password are required and must be strings" });
     }
 
-    if (!email.trim() || !password) {
+    const email = (rawEmail !== undefined ? rawEmail : process.env.ADMIN_EMAIL || "").trim();
+    if (!email || !password) {
       return res.status(400).json({ message: "Email and password cannot be empty" });
     }
 
@@ -291,5 +293,109 @@ export async function adminLogout(req, res) {
   } catch (error) {
     console.error("adminLogout error:", error);
     return res.status(500).json({ message: "Logout failed" });
+  }
+}
+
+/**
+ * POST /api/admin/auth/forgot-password
+ * Sends a 6-digit password reset code to the configured ADMIN_EMAIL.
+ */
+export async function requestAdminPasswordReset(req, res) {
+  try {
+    const email = (process.env.ADMIN_EMAIL || "").trim();
+    if (!email) {
+      return res.status(500).json({ message: "Admin email is not configured on the server." });
+    }
+
+    const admin = await findAdminByEmail(email);
+    if (!admin) {
+      return res.status(404).json({ message: "Admin account not found." });
+    }
+
+    const rawCode = generateCode();
+    const resetCodeHash = hashString(rawCode);
+    const resetCodeExpiresAt = Date.now() + 10 * 60 * 1000;
+    const resetNonce = crypto.randomBytes(16).toString("hex");
+
+    await updateAdmin(admin._id, {
+      resetCodeHash,
+      resetCodeExpiresAt,
+      resetNonce,
+    });
+
+    const tempToken = signToken(
+      { adminId: admin._id, email: admin.email, step: "reset", resetNonce },
+      "10m"
+    );
+
+    await sendAdminLoginCode(admin.email, rawCode);
+
+    return res.status(200).json({
+      success: true,
+      message: "Password reset code sent to the admin email.",
+      tempToken,
+    });
+  } catch (error) {
+    console.error("requestAdminPasswordReset error:", error);
+    return res.status(500).json({ message: "Failed to send password reset code." });
+  }
+}
+
+/**
+ * POST /api/admin/auth/reset-password
+ * Verifies the reset code and updates the admin password.
+ */
+export async function resetAdminPassword(req, res) {
+  try {
+    const { tempToken, code, newPassword } = req.body || {};
+    if (typeof tempToken !== "string" || typeof code !== "string" || typeof newPassword !== "string") {
+      return res.status(400).json({ message: "Reset token, code, and new password are required." });
+    }
+    if (newPassword.length < 8) {
+      return res.status(400).json({ message: "New password must be at least 8 characters." });
+    }
+
+    let decoded;
+    try {
+      decoded = verifyToken(tempToken);
+    } catch {
+      return res.status(401).json({ message: "Invalid or expired reset session. Request a new code." });
+    }
+
+    if (!decoded || decoded.step !== "reset" || !decoded.adminId) {
+      return res.status(401).json({ message: "Invalid reset token." });
+    }
+
+    const admin = await findAdminByEmail(decoded.email);
+    if (!admin || !admin.resetCodeHash || !admin.resetCodeExpiresAt || admin.resetNonce !== decoded.resetNonce) {
+      return res.status(400).json({ message: "No active reset code found. Request a new code." });
+    }
+
+    if (Date.now() > admin.resetCodeExpiresAt) {
+      await updateAdmin(admin._id, { resetCodeHash: null, resetCodeExpiresAt: null, resetNonce: null });
+      return res.status(400).json({ message: "Reset code has expired. Request a new code." });
+    }
+
+    if (hashString(code.trim()) !== admin.resetCodeHash) {
+      return res.status(400).json({ message: "Invalid reset code." });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await updateAdmin(admin._id, {
+      passwordHash,
+      resetCodeHash: null,
+      resetCodeExpiresAt: null,
+      resetNonce: null,
+      loginAttempts: 0,
+      lockUntil: null,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Password updated. You can now sign in with your new password.",
+    });
+  } catch (error) {
+    console.error("resetAdminPassword error:", error);
+    return res.status(500).json({ message: "Failed to reset password." });
   }
 }
