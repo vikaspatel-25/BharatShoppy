@@ -45,7 +45,9 @@ async function ensureSeeded() {
     const count = await col.countDocuments({});
     if (count === 0) {
       const now = new Date().toISOString();
-      await col.insertMany(DEFAULT_CATEGORIES.map((c) => ({ ...c, createdAt: now, updatedAt: now })));
+      for (const c of DEFAULT_CATEGORIES) {
+        await col.insertOne({ ...c, createdAt: now, updatedAt: now });
+      }
     }
     return col;
   }
