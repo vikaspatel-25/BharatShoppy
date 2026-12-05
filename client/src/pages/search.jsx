@@ -12,13 +12,13 @@ import ProductCard from "@/components/productCard";
 import StoreCard from "@/components/storeCard";
 
 import { searchGlobal } from "@/services/globalSearchService";
-import { ALL_CATEGORIES } from "@/lib/categories";
+import { useCategories } from "@/hooks/useCategories";
 import { useLocation } from "@/context/locationContext";
 
-const categories = ALL_CATEGORIES;
 function SearchPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { allCategories: categories } = useCategories();
 
   const query = searchParams.get("q")?.trim() || "";
   const { selectedLocation } = useLocation();

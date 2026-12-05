@@ -6,13 +6,12 @@ import { PlanBanner } from "@/components/vendor/vendorParts";
 import { useVendorSession } from "@/context/PanelSession";
 import { useToast } from "@/context/ToastContext";
 import { useVendorPlan } from "@/hooks/useVendorPlan";
+import { useCategories } from "@/hooks/useCategories";
 import { apiFetch } from "@/lib/apiClient";
 import { toMessage } from "@/lib/formatDate";
 import { uploadProductPhotos } from "@/lib/mediaUpload";
 import { scrollToTop } from "@/lib/scrollPanel";
 import {
-  CATEGORY_PRESETS,
-  SERVICE_CATEGORY_PRESETS,
   ITEM_DETAIL_FIELDS,
   UNIT_PRESETS,
   buildProductPayload,
@@ -70,6 +69,7 @@ export default function VendorItemEditor() {
 function ItemForm({ store, storeId, products, original, sub, reload }) {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { productCategories, serviceCategories } = useCategories();
   const entityType = normaliseEntityType(store?.entityType);
   const editing = Boolean(original);
   const hiddenByAdmin = editing && getItemState(original) === "hidden";
@@ -308,7 +308,7 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
                     value={opt.id}
                     checked={form.listingType === opt.id}
                     onChange={() => {
-                      const nextList = opt.id === "service" ? SERVICE_CATEGORY_PRESETS : CATEGORY_PRESETS;
+                      const nextList = opt.id === "service" ? serviceCategories : productCategories;
                       const nextUnit = opt.id === "service" ? "service" : UNIT_PRESETS[entityType]?.[0] || "piece";
                       set({
                         listingType: opt.id,
@@ -345,7 +345,7 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
             </Field>
             <Field id="category" label="Category">
               <select id="category" value={form.category} onChange={(e) => set({ category: e.target.value })} className={inputClass(false)}>
-                {[...new Set([form.category, ...(form.listingType === "service" ? SERVICE_CATEGORY_PRESETS : CATEGORY_PRESETS)])].filter(Boolean).map((c) => (
+                {[...new Set([form.category, ...(form.listingType === "service" ? serviceCategories : productCategories)])].filter(Boolean).map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>

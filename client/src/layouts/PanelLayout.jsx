@@ -12,6 +12,7 @@ import {
   Percent,
   PlusCircle,
   Store,
+  Tags,
   UserCheck,
   Users,
   X,
@@ -20,7 +21,7 @@ import { BrandMark } from "@/components/panel/ui";
 import { findPanelPage } from "@/routes/panelRoutes";
 import { apiFetch } from "@/lib/apiClient";
 
-const ICONS = { CreditCard, History, Layers, LayoutDashboard, Package, Percent, PlusCircle, Store, UserCheck, Users };
+const ICONS = { CreditCard, History, Layers, LayoutDashboard, Package, Percent, PlusCircle, Store, Tags, UserCheck, Users };
 
 /**
  * Shared shell for the admin panel and the vendor portal: a sidebar of grouped links

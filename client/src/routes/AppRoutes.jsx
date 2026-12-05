@@ -30,6 +30,7 @@ const AdminVendors = lazy(() => import("../pages/admin/AdminVendors.jsx"));
 const AdminPlanRequests = lazy(() => import("../pages/admin/AdminPlanRequests.jsx"));
 const AdminPlans = lazy(() => import("../pages/admin/AdminPlans.jsx"));
 const AdminListings = lazy(() => import("../pages/admin/AdminListings.jsx"));
+const AdminCategories = lazy(() => import("../pages/admin/AdminCategories.jsx"));
 const AdminAuditLog = lazy(() => import("../pages/admin/AdminAuditLog.jsx"));
 
 function TitleUpdater() {
@@ -109,6 +110,7 @@ function AppRoutes() {
             <Route path="/admin/plan-requests" element={<AdminPlanRequests />} />
             <Route path="/admin/plans" element={<AdminPlans />} />
             <Route path="/admin/listings" element={<AdminListings />} />
+            <Route path="/admin/categories" element={<AdminCategories />} />
             <Route path="/admin/audit-log" element={<AdminAuditLog />} />
           </Route>
         </Routes>

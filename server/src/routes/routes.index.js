@@ -1,5 +1,12 @@
 import express from "express";
 import { listAdminPlans, updateAdminPlan } from "../controllers/adminPlanController.js";
+import {
+  publicCategories,
+  listAdminCategories,
+  addAdminCategory,
+  editAdminCategory,
+  removeAdminCategory,
+} from "../controllers/adminCategoryController.js";
 import { searchLocations } from "../controllers/locationController.js";
 import { getProducts } from "../controllers/productController.js";
 import { getProductPage } from "../controllers/productPageController.js";
@@ -82,6 +89,7 @@ const router = express.Router();
 
 // Public Discovery & Marketplace Routes
 router.get("/searchLocations", searchRateLimiter, searchLocations);
+router.get("/categories", publicCategories);
 router.get("/products", (req, res) => getProducts(req, res));
 router.get("/services", (req, res) => getProducts(req, res, "service"));
 router.get("/products/:productId", getProductPage);
@@ -133,6 +141,12 @@ router.delete("/admin/listings/:productId", requireAdmin, deleteListing);
 // Admin plan editor: plans are edited and switched off, never created or deleted here
 router.get("/admin/plans", requireAdmin, listAdminPlans);
 router.put("/admin/plans/:planId", requireAdmin, updateAdminPlan);
+
+// Admin category manager: create, edit, enable/disable, and remove product & service categories
+router.get("/admin/categories", requireAdmin, listAdminCategories);
+router.post("/admin/categories", requireAdmin, addAdminCategory);
+router.put("/admin/categories/:id", requireAdmin, editAdminCategory);
+router.delete("/admin/categories/:id", requireAdmin, removeAdminCategory);
 
 // Admin Subscription Control & Verification Desk
 router.get("/admin/subscription-requests", requireAdmin, getAdminPaymentRequests);

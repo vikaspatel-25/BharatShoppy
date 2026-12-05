@@ -4,18 +4,17 @@ import { LoaderCircle, Store, Package, Wrench } from "lucide-react";
 
 import ProductCard from "@/components/productCard";
 import StoreCard from "@/components/storeCard";
-import { ServiceCategoryGrid } from "@/pages/services";
+import { CategoryChips } from "@/pages/services";
 
 import { getProducts } from "@/services/productService";
 import { getStores } from "@/services/storeService";
-import { PRODUCT_CATEGORIES } from "@/lib/categories";
+import { useCategories } from "@/hooks/useCategories";
 
 import { useLocation } from "@/context/locationContext";
 
-const categories = PRODUCT_CATEGORIES;
-
 function Home() {
   const { selectedLocation } = useLocation();
+  const { productCategories, serviceCategories } = useCategories();
 
   const [activeTab, setActiveTab] = useState("products");
   const [selectedCategory, setSelectedCategory] = useState(null);
@@ -430,47 +429,11 @@ function Home() {
         </div>
 
         {/* Categories */}
-        {activeTab === "services" ? (
-          <ServiceCategoryGrid
-            selectedCategory={selectedCategory}
-            onSelect={handleCategoryChange}
-          />
-        ) : (
-          <div className="mt-4 overflow-x-auto pb-1 scrollbar-none">
-            <div className="flex min-w-max gap-2">
-
-              <button
-                type="button"
-                onClick={() => handleCategoryChange(null)}
-                className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                  selectedCategory === null
-                    ? "border-slate-900 bg-slate-900 text-white"
-                    : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700"
-                }`}
-              >
-                All
-              </button>
-
-              {categories.map((category) => (
-                <button
-                  key={category}
-                  type="button"
-                  onClick={() =>
-                    handleCategoryChange(category)
-                  }
-                  className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                    selectedCategory === category
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700"
-                  }`}
-                >
-                  {category}
-                </button>
-              ))}
-
-            </div>
-          </div>
-        )}
+        <CategoryChips
+          categories={activeTab === "services" ? serviceCategories : productCategories}
+          selectedCategory={selectedCategory}
+          onSelect={handleCategoryChange}
+        />
 
         {/* Loading */}
         {loading && (

@@ -13,6 +13,9 @@ describe("Client Feedback Features (Services, KYC/Outlet Upload, Terms)", () => 
   let resetInMemoryVendors;
   let resetMemoryLimits;
   let hashString;
+  let signToken;
+  let adminToken;
+  let resetInMemoryCategories;
 
   before(async () => {
     process.env.AUTH_SECRET = "test-secret-key-that-is-at-least-32-chars-long";
@@ -38,6 +41,11 @@ describe("Client Feedback Features (Services, KYC/Outlet Upload, Terms)", () => 
 
     const tokenHelper = await import("../src/lib/tokenHelper.js");
     hashString = tokenHelper.hashString;
+    signToken = tokenHelper.signToken;
+    adminToken = signToken({ role: "admin", email: "admin@bharatshopy.com" });
+
+    const catService = await import("../src/services/categoryService.js");
+    resetInMemoryCategories = catService.resetInMemoryCategories;
 
     const appModule = await import("../src/app.js");
     app = appModule.default;
@@ -60,6 +68,7 @@ describe("Client Feedback Features (Services, KYC/Outlet Upload, Terms)", () => 
     resetInMemoryVendors();
     resetMemoryLimits();
     resetTestCloudinaryClient();
+    resetInMemoryCategories();
   });
 
   it("verifies application OTP via /api/vendor/apply/verify-code and unlocks media signing", async () => {
@@ -155,5 +164,46 @@ describe("Client Feedback Features (Services, KYC/Outlet Upload, Terms)", () => 
     for (const item of data.products) {
       assert.equal(item.listingType, "service");
     }
+  });
+
+  it("allows admin to create, toggle, and delete categories and serves them on GET /api/categories", async () => {
+    const unauth = await fetch(`${baseUrl}/api/admin/categories`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Drone Repair", type: "service" }),
+    });
+    assert.equal(unauth.status, 401);
+
+    const createRes = await fetch(`${baseUrl}/api/admin/categories`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: `admin_session=${adminToken}` },
+      body: JSON.stringify({ name: "Drone Repair", type: "service" }),
+    });
+    assert.equal(createRes.status, 201);
+    const { category } = await createRes.json();
+    assert.equal(category.name, "Drone Repair");
+
+    const pubRes = await fetch(`${baseUrl}/api/categories`);
+    assert.equal(pubRes.status, 200);
+    const pubData = await pubRes.json();
+    assert.ok(pubData.serviceCategories.includes("Drone Repair"));
+
+    // Hide category
+    const hideRes = await fetch(`${baseUrl}/api/admin/categories/${category._id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: `admin_session=${adminToken}` },
+      body: JSON.stringify({ isActive: false }),
+    });
+    assert.equal(hideRes.status, 200);
+
+    const pubAfterHide = await (await fetch(`${baseUrl}/api/categories`)).json();
+    assert.equal(pubAfterHide.serviceCategories.includes("Drone Repair"), false);
+
+    // Delete category
+    const delRes = await fetch(`${baseUrl}/api/admin/categories/${category._id}`, {
+      method: "DELETE",
+      headers: { Cookie: `admin_session=${adminToken}` },
+    });
+    assert.equal(delRes.status, 200);
   });
 });
