@@ -94,6 +94,57 @@ export function signUploadParams({ storeId }) {
 }
 
 /**
+ * Generates signed parameters for vendor application document & outlet photo uploads.
+ */
+export function signApplicationUploadParams({ emailHash, kind = "kyc_doc" }) {
+  if (!isCloudinaryConfigured()) {
+    const error = new Error("Cloudinary media service is not configured. Media signing is disabled.");
+    error.status = 503;
+    throw error;
+  }
+
+  if (testCloudinaryClient?.signApplicationUploadParams) {
+    return testCloudinaryClient.signApplicationUploadParams({ emailHash, kind });
+  }
+
+  configureCloudinary();
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  const subFolder = kind === "outlet_photo" ? "outlet" : "kyc";
+  const folder = `bharatshopy/applications/${emailHash}/${subFolder}`;
+  const allowed_formats = kind === "outlet_photo" ? "jpg,jpeg,png,webp" : "jpg,jpeg,png,webp,pdf";
+
+  const paramsToSign = {
+    allowed_formats,
+    folder,
+    timestamp,
+  };
+
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  let signature;
+  try {
+    signature = cloudinary.utils.api_sign_request(paramsToSign, apiSecret);
+  } catch {
+    const sorted = Object.keys(paramsToSign)
+      .sort()
+      .map((k) => `${k}=${paramsToSign[k]}`)
+      .join("&");
+    signature = crypto.createHash("sha1").update(sorted + apiSecret).digest("hex");
+  }
+
+  return {
+    signature,
+    timestamp,
+    folder,
+    allowed_formats,
+    apiKey: process.env.CLOUDINARY_API_KEY,
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+    allowedFormats: allowed_formats.split(","),
+    maxFileSize: kind === "outlet_photo" ? 5 * 1024 * 1024 : 10 * 1024 * 1024,
+  };
+}
+
+/**
  * Deletes a single image resource from Cloudinary by its publicId.
  */
 export async function deleteCloudinaryMedia(publicId) {

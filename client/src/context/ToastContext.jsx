@@ -48,7 +48,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed top-4 right-4 z-[1000] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-3">
+      <div aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-[1000] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-3">
         {toasts.map((t) => (
           <ToastItem key={t.id} toast={t} onRemove={remove} />
         ))}

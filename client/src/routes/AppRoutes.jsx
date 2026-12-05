@@ -8,6 +8,8 @@ import { AdminArea, VendorArea } from "../layouts/PanelShells.jsx";
 
 // Every page loads on demand, so shoppers don't download the panels and vendors don't download the admin panel.
 const Home = lazy(() => import("../pages/home.jsx"));
+const Services = lazy(() => import("../pages/services.jsx"));
+const Terms = lazy(() => import("../pages/Terms.jsx"));
 const Product = lazy(() => import("../pages/product.jsx"));
 const Store = lazy(() => import("../pages/store.jsx"));
 const Search = lazy(() => import("../pages/search.jsx"));
@@ -72,6 +74,7 @@ function AppRoutes() {
           <Route path="/shop" element={<Store isolated={true} tenantSubdomain={tenantSubdomain} />} />
           <Route path="/store" element={<Store isolated={true} tenantSubdomain={tenantSubdomain} />} />
           <Route path="/product/:productId" element={<Product isolated={true} />} />
+          <Route path="/terms" element={<Terms />} />
           {vendorRoutes()}
           <Route path="*" element={<Store isolated={true} tenantSubdomain={tenantSubdomain} />} />
         </Routes>
@@ -88,6 +91,8 @@ function AppRoutes() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/home" element={<Home />} />
+          <Route path="/services" element={<Services />} />
+          <Route path="/terms" element={<Terms />} />
           <Route path="/search" element={<Search />} />
           <Route path="/product/:productId" element={<Product />} />
           <Route path="/store/:storeId" element={<Store />} />

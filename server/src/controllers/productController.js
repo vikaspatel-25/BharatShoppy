@@ -7,11 +7,12 @@ function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-async function getProducts(req, res) {
+async function getProducts(req, res, overrideListingType = null) {
   try {
     const page = Math.max(Number(req.query.page) || 1, 1);
     const city = req.query.city?.trim();
     const category = req.query.category?.trim();
+    const listingType = (typeof overrideListingType === "string" ? overrideListingType : req.query.listingType)?.trim().toLowerCase();
     const limit = 10;
     const startingIndex = (page - 1) * limit;
 
@@ -73,6 +74,11 @@ async function getProducts(req, res) {
       if (category) {
         productQuery.category = { $regex: new RegExp(`^${escapeRegex(category)}$`, "i") };
       }
+      if (listingType === "service") {
+        productQuery.listingType = "service";
+      } else if (listingType === "product") {
+        productQuery.$or = [{ listingType: "product" }, { listingType: { $exists: false } }];
+      }
 
       const total = await productsCol.countDocuments(productQuery);
       const paginatedProducts = await productsCol
@@ -114,6 +120,11 @@ async function getProducts(req, res) {
       filteredProducts = filteredProducts.filter(
         (product) => product.category?.toLowerCase() === category.toLowerCase()
       );
+    }
+    if (listingType === "service") {
+      filteredProducts = filteredProducts.filter((product) => product.listingType === "service");
+    } else if (listingType === "product") {
+      filteredProducts = filteredProducts.filter((product) => !product.listingType || product.listingType === "product");
     }
 
     const paginatedProducts = filteredProducts.slice(startingIndex, startingIndex + limit);

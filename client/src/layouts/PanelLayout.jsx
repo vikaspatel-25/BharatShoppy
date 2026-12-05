@@ -65,7 +65,7 @@ export default function PanelLayout({ portalName, nav, badges = {}, logoutUrl, l
   };
 
   const sidebar = (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-white">
       <div className="flex h-16 items-center justify-between border-b border-stone-200 px-4">
         <BrandMark href="/" subtitle={portalName} />
         <button type="button" onClick={() => setMobileOpen(false)} className="btn btn-ghost btn-sm lg:hidden" aria-label="Close menu">

@@ -1,7 +1,8 @@
 async function getProducts(
   page = 1,
   city = null,
-  category = null
+  category = null,
+  listingType = null
 ) {
   const params = new URLSearchParams();
 
@@ -13,6 +14,10 @@ async function getProducts(
 
   if (category) {
     params.set("category", category);
+  }
+
+  if (listingType) {
+    params.set("listingType", listingType);
   }
 
   const response = await fetch(

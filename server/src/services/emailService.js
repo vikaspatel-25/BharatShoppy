@@ -51,6 +51,20 @@ function getTransporter() {
   }
 
   const isProduction = process.env.NODE_ENV === "production";
+
+  // Prefer dedicated transactional SMTP (e.g. Brevo, Resend, Postmark, SES) when configured
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    return nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT) || 587,
+      secure: Number(process.env.SMTP_PORT) === 465,
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      },
+    });
+  }
+
   const user = process.env.GMAIL_USER;
   const pass = process.env.GMAIL_APP_PASSWORD;
 
@@ -92,15 +106,20 @@ export async function sendEmail({ to, subject, text, html }) {
     return { success: true, simulated: true };
   }
 
-  const fromAddress = process.env.GMAIL_USER || "noreply@bharatshopy.com";
+  const fromAddress = process.env.EMAIL_FROM || process.env.GMAIL_USER || "noreply@bharatshopy.com";
+  const replyToAddress = process.env.SUPPORT_EMAIL || process.env.ADMIN_EMAIL || fromAddress;
 
   try {
     const info = await transporter.sendMail({
       from: `BharatShopy <${fromAddress}>`,
+      replyTo: replyToAddress,
       to,
       subject: cleanSubject,
       text,
       html,
+      headers: {
+        "X-Auto-Response-Suppress": "OOF, AutoReply",
+      },
     });
     return { success: true, messageId: info?.messageId };
   } catch (err) {
@@ -163,16 +182,30 @@ export async function sendVendorLoginCode(to, code) {
  * Sends a 6-digit verification code to an applicant verifying their email.
  */
 export async function sendApplicationVerificationCode(to, code) {
-  const subject = "BharatShopy Vendor Application Verification Code";
-  const text = `Your 6-digit verification code to submit your vendor application is: ${code}. It expires in 10 minutes.`;
+  const subject = "Your BharatShopy Vendor Application Verification Code";
+  const text = [
+    "Hello,",
+    "",
+    `Your 6-digit verification code for your BharatShopy vendor application is: ${code}`,
+    "",
+    "This code expires in 10 minutes. Enter it on www.bharatshopy.com/vendor/apply to verify your email and continue your registration.",
+    "",
+    "If you did not request this code, you can safely ignore this email.",
+    "",
+    "Regards,",
+    "BharatShopy Team (www.bharatshopy.com)",
+  ].join("\n");
   const html = `
-    <div style="font-family: system-ui, sans-serif; max-width: 500px; margin: 0 auto; padding: 20px;">
-      <h2 style="color: #0f172a;">BharatShopy Vendor Application</h2>
-      <p style="color: #475569;">Your verification code to submit your store application is:</p>
-      <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 8px; font-size: 24px; font-weight: bold; letter-spacing: 4px; text-align: center; color: #059669;">
+    <div style="font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #1c1917; background: #ffffff;">
+      <p style="font-size: 14px; font-weight: 600; color: #ea580c; margin: 0 0 8px 0;">BharatShopy</p>
+      <h2 style="color: #0f172a; margin: 0 0 12px 0; font-size: 20px;">Verify your email address</h2>
+      <p style="color: #475569; font-size: 14px; line-height: 1.5;">Use the verification code below to continue your vendor application on BharatShopy:</p>
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 8px; font-size: 24px; font-weight: bold; letter-spacing: 6px; text-align: center; color: #ea580c; margin: 16px 0;">
         ${code}
       </div>
-      <p style="color: #64748b; font-size: 12px; margin-top: 16px;">This code will expire in 10 minutes. Please enter this code in the application form.</p>
+      <p style="color: #64748b; font-size: 13px; line-height: 1.5;">This code expires in 10 minutes. If you did not request this, you can safely ignore this message.</p>
+      <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
+      <p style="color: #94a3b8; font-size: 12px; margin: 0;">Sent by BharatShopy &bull; <a href="https://www.bharatshopy.com" style="color: #64748b;">www.bharatshopy.com</a></p>
     </div>
   `;
 

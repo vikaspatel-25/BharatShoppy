@@ -15,7 +15,7 @@ import {
   updateVendorProduct,
   deleteVendorProduct,
 } from "../controllers/vendorCatalogController.js";
-import { signMediaUpload } from "../controllers/mediaSignController.js";
+import { signMediaUpload, signApplicationMediaUpload } from "../controllers/mediaSignController.js";
 
 import {
   getSubscriptionPlans,
@@ -44,6 +44,7 @@ import {
 
 import {
   requestApplicationCode,
+  verifyApplicationCode,
   submitApplication,
   listApplications,
   approveApplication,
@@ -81,7 +82,8 @@ const router = express.Router();
 
 // Public Discovery & Marketplace Routes
 router.get("/searchLocations", searchRateLimiter, searchLocations);
-router.get("/products", getProducts);
+router.get("/products", (req, res) => getProducts(req, res));
+router.get("/services", (req, res) => getProducts(req, res, "service"));
 router.get("/products/:productId", getProductPage);
 router.get("/stores", getStores);
 router.get("/store/:storeId", getStorePage);
@@ -99,6 +101,8 @@ router.post("/vendor/store/:storeId/subscription-request", requireVendor, requir
 
 // Vendor Application & Onboarding
 router.post("/vendor/apply/request-code", requestApplicationCode);
+router.post("/vendor/apply/verify-code", verifyApplicationCode);
+router.post("/vendor/apply/media/sign", signApplicationMediaUpload);
 router.post("/vendor/apply", submitApplication);
 
 // Admin Authentication Desk

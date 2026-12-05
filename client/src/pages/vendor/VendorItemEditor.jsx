@@ -12,6 +12,7 @@ import { uploadProductPhotos } from "@/lib/mediaUpload";
 import { scrollToTop } from "@/lib/scrollPanel";
 import {
   CATEGORY_PRESETS,
+  SERVICE_CATEGORY_PRESETS,
   ITEM_DETAIL_FIELDS,
   UNIT_PRESETS,
   buildProductPayload,
@@ -70,11 +71,12 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const entityType = normaliseEntityType(store?.entityType);
-  const words = itemWords(entityType);
   const editing = Boolean(original);
   const hiddenByAdmin = editing && getItemState(original) === "hidden";
 
   const [form, setForm] = useState(() => productToForm(original, entityType));
+  const effectiveType = form.listingType === "service" ? "service_provider" : entityType;
+  const words = itemWords(effectiveType);
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
   const [tagInput, setTagInput] = useState("");
@@ -193,8 +195,8 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
   };
 
   const discount = discountPercent(form.price, form.mrp);
-  const units = UNIT_PRESETS[entityType];
-  const detailFields = ITEM_DETAIL_FIELDS[entityType];
+  const units = UNIT_PRESETS[effectiveType];
+  const detailFields = ITEM_DETAIL_FIELDS[effectiveType];
 
   return (
     <>
@@ -289,6 +291,38 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
         </FormSection>
 
         <FormSection id="basics" step={2} title="Basic details">
+          <fieldset className="mb-4">
+            <legend className="field-label">Listing type</legend>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { id: "product", label: "Product" },
+                { id: "service", label: "Service" },
+              ].map((opt) => (
+                <label
+                  key={opt.id}
+                  className="flex cursor-pointer items-center gap-2.5 rounded-lg border-2 border-stone-200 px-3 py-2.5 hover:border-stone-300 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/50"
+                >
+                  <input
+                    type="radio"
+                    name="listingType"
+                    value={opt.id}
+                    checked={form.listingType === opt.id}
+                    onChange={() => {
+                      const nextList = opt.id === "service" ? SERVICE_CATEGORY_PRESETS : CATEGORY_PRESETS;
+                      const nextUnit = opt.id === "service" ? "service" : UNIT_PRESETS[entityType]?.[0] || "piece";
+                      set({
+                        listingType: opt.id,
+                        category: nextList.includes(form.category) ? form.category : nextList[0],
+                        unit: nextUnit,
+                      });
+                    }}
+                    className="accent-brand-700"
+                  />
+                  <span className="text-sm font-semibold text-stone-900">{opt.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <Field id="productName" label={words.nameLabel} error={errors.productName}>
             <input
               id="productName"
@@ -311,7 +345,7 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
             </Field>
             <Field id="category" label="Category">
               <select id="category" value={form.category} onChange={(e) => set({ category: e.target.value })} className={inputClass(false)}>
-                {[...new Set([form.category, ...CATEGORY_PRESETS])].filter(Boolean).map((c) => (
+                {[...new Set([form.category, ...(form.listingType === "service" ? SERVICE_CATEGORY_PRESETS : CATEGORY_PRESETS)])].filter(Boolean).map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>

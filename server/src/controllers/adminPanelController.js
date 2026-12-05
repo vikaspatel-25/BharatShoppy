@@ -43,6 +43,10 @@ const STORE_PROJECTION = {
   subscription: 1,
   limits: 1,
   isActive: 1,
+  gstStatus: 1,
+  gstin: 1,
+  kycDocument: 1,
+  outletPhotos: 1,
   removalStatus: 1,
   deleteAfter: 1,
   createdAt: 1,
@@ -148,6 +152,10 @@ export async function listVendorDirectory(req, res) {
       deleteAfter: state.computedStatus === "removal_hold" ? store.deleteAfter || null : null,
       itemLimit: Number(store.limits?.productMonthlyLimit) || 0,
       activeItems: activeCounts.get(String(store._id)) || 0,
+      gstStatus: store.gstStatus || null,
+      gstin: store.gstin || "",
+      kycDocument: store.kycDocument || null,
+      outletPhotos: Array.isArray(store.outletPhotos) ? store.outletPhotos : [],
       createdAt: store.createdAt || null,
     }));
 

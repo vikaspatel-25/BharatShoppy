@@ -1,6 +1,6 @@
 import { Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation as useRouterLocation, useNavigate } from "react-router-dom";
 import { useLocation } from "@/context/locationContext";
 import { searchGlobal } from "@/services/globalSearchService";
 
@@ -16,7 +16,15 @@ function GlobalSearch() {
   const searchRef = useRef(null);
 
   const navigate = useNavigate();
+  const routerLocation = useRouterLocation();
   const { selectedLocation } = useLocation();
+
+  useEffect(() => {
+    if (routerLocation.pathname !== "/search") {
+      setQuery("");
+      setSearchOpen(false);
+    }
+  }, [routerLocation.pathname]);
 
   useEffect(() => {
     function handleOutsideClick(event) {

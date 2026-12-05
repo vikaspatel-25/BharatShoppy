@@ -161,6 +161,40 @@ export default function AdminApplications() {
                       ["Store address", app.subdomain || app.slug ? `${app.subdomain || app.slug}.bharatshopy.com` : ""],
                       ["Location", address],
                       ["Description", app.description],
+                      [
+                        "GST / KYC",
+                        app.gstStatus === "gst"
+                          ? `GST Registered${app.gstin ? ` (${app.gstin})` : ""}`
+                          : app.kycDocument
+                            ? `Non-GST (${app.kycDocument.docType || "KYC"})`
+                            : "",
+                      ],
+                      [
+                        "KYC / GST Doc",
+                        app.kycDocument?.url && (
+                          <a
+                            key="kyc"
+                            href={app.kycDocument.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="link font-medium"
+                          >
+                            View {app.kycDocument.originalName || "document"}
+                          </a>
+                        ),
+                      ],
+                      [
+                        "Outlet Photos",
+                        Array.isArray(app.outletPhotos) && app.outletPhotos.length > 0 && (
+                          <div key="photos" className="flex flex-wrap gap-2">
+                            {app.outletPhotos.map((p, i) => (
+                              <a key={i} href={p.url} target="_blank" rel="noopener noreferrer">
+                                <img src={p.url} alt={`Outlet ${i + 1}`} className="h-14 w-20 rounded border border-stone-200 object-cover" />
+                              </a>
+                            ))}
+                          </div>
+                        ),
+                      ],
                       ["Reviewed", app.reviewedAt ? formatDisplayDateTime(app.reviewedAt) : ""],
                       ["Rejection reason", app.status === "rejected" ? app.rejectionReason : ""],
                     ]}

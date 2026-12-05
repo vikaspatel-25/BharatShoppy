@@ -1,30 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { LoaderCircle, Store, Package } from "lucide-react";
+import { Link } from "react-router-dom";
+import { LoaderCircle, Store, Package, Wrench } from "lucide-react";
 
 import ProductCard from "@/components/productCard";
 import StoreCard from "@/components/storeCard";
+import { ServiceCategoryGrid } from "@/pages/services";
 
 import { getProducts } from "@/services/productService";
 import { getStores } from "@/services/storeService";
+import { PRODUCT_CATEGORIES } from "@/lib/categories";
 
 import { useLocation } from "@/context/locationContext";
 
-const categories = [
-  "Electronics",
-  "Apparel & Fashion",
-  "Groceries & Organics",
-  "Mobiles",
-  "Home & Garden",
-  "Books & Stationery",
-  "Gaming",
-  "Furniture & Home Decor",
-  "Sports & Outdoors",
-  "Computers",
-  "Pet Supplies",
-  "Gadgets",
-  "Jewelry & Watches",
-  "Audio"
-];
+const categories = PRODUCT_CATEGORIES;
 
 function Home() {
   const { selectedLocation } = useLocation();
@@ -42,6 +30,11 @@ function Home() {
   const [storeHasMore, setStoreHasMore] = useState(false);
   const [storesLoaded, setStoresLoaded] = useState(false);
 
+  const [services, setServices] = useState([]);
+  const [servicePage, setServicePage] = useState(1);
+  const [serviceHasMore, setServiceHasMore] = useState(false);
+  const [servicesLoaded, setServicesLoaded] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
 
@@ -51,15 +44,19 @@ function Home() {
   useEffect(() => {
     setProducts([]);
     setStores([]);
+    setServices([]);
 
     setProductPage(1);
     setStorePage(1);
+    setServicePage(1);
 
     setProductHasMore(false);
     setStoreHasMore(false);
+    setServiceHasMore(false);
 
     setProductsLoaded(false);
     setStoresLoaded(false);
+    setServicesLoaded(false);
 
     setActiveTab("products");
     setSelectedCategory(null);
@@ -77,7 +74,8 @@ function Home() {
           const data = await getProducts(
             1,
             city,
-            category
+            category,
+            "product"
           );
 
           setProducts(data.products || []);
@@ -91,6 +89,27 @@ function Home() {
           );
 
           setProductsLoaded(true);
+        }
+
+        if (activeTab === "services" && !servicesLoaded) {
+          const data = await getProducts(
+            1,
+            city,
+            category,
+            "service"
+          );
+
+          setServices(data.products || []);
+
+          setServicePage(
+            data.pagination?.page || 1
+          );
+
+          setServiceHasMore(
+            data.pagination?.hasMore || false
+          );
+
+          setServicesLoaded(true);
         }
 
         if (activeTab === "stores" && !storesLoaded) {
@@ -129,7 +148,17 @@ function Home() {
     selectedCategory,
     productsLoaded,
     storesLoaded,
+    servicesLoaded,
   ]);
+
+  function handleTabChange(nextTab) {
+    if (nextTab === activeTab) return;
+    setActiveTab(nextTab);
+    setSelectedCategory(null);
+    setProductsLoaded(false);
+    setStoresLoaded(false);
+    setServicesLoaded(false);
+  }
 
   function handleCategoryChange(category) {
     setSelectedCategory(
@@ -138,15 +167,19 @@ function Home() {
 
     setProducts([]);
     setStores([]);
+    setServices([]);
 
     setProductPage(1);
     setStorePage(1);
+    setServicePage(1);
 
     setProductHasMore(false);
     setStoreHasMore(false);
+    setServiceHasMore(false);
 
     setProductsLoaded(false);
     setStoresLoaded(false);
+    setServicesLoaded(false);
   }
 
   async function loadMore() {
@@ -170,7 +203,8 @@ function Home() {
         const data = await getProducts(
           nextPage,
           city,
-          category
+          category,
+          "product"
         );
 
         setProducts((currentProducts) => [
@@ -183,6 +217,34 @@ function Home() {
         );
 
         setProductHasMore(
+          data.pagination?.hasMore || false
+        );
+      }
+
+      if (activeTab === "services") {
+        if (!serviceHasMore) {
+          return;
+        }
+
+        const nextPage = servicePage + 1;
+
+        const data = await getProducts(
+          nextPage,
+          city,
+          category,
+          "service"
+        );
+
+        setServices((currentServices) => [
+          ...currentServices,
+          ...(data.products || []),
+        ]);
+
+        setServicePage(
+          data.pagination?.page || nextPage
+        );
+
+        setServiceHasMore(
           data.pagination?.hasMore || false
         );
       }
@@ -233,7 +295,9 @@ function Home() {
     const hasMore =
       activeTab === "products"
         ? productHasMore
-        : storeHasMore;
+        : activeTab === "services"
+          ? serviceHasMore
+          : storeHasMore;
 
     if (!hasMore) {
       return;
@@ -262,8 +326,10 @@ function Home() {
     activeTab,
     productHasMore,
     storeHasMore,
+    serviceHasMore,
     productPage,
     storePage,
+    servicePage,
     loading,
     loadingMore,
     selectedLocation,
@@ -273,12 +339,16 @@ function Home() {
   const currentResults =
     activeTab === "products"
       ? products
-      : stores;
+      : activeTab === "services"
+        ? services
+        : stores;
 
   const currentHasMore =
     activeTab === "products"
       ? productHasMore
-      : storeHasMore;
+      : activeTab === "services"
+        ? serviceHasMore
+        : storeHasMore;
 
   const hasResults =
     currentResults.length > 0;
@@ -295,7 +365,7 @@ function Home() {
 
             <button
               type="button"
-              onClick={() => setActiveTab("products")}
+              onClick={() => handleTabChange("products")}
               className={`relative flex cursor-pointer items-center gap-2 pb-3 text-sm font-medium transition-colors ${
                 activeTab === "products"
                   ? "text-slate-900"
@@ -316,7 +386,7 @@ function Home() {
 
             <button
               type="button"
-              onClick={() => setActiveTab("stores")}
+              onClick={() => handleTabChange("stores")}
               className={`relative flex cursor-pointer items-center gap-2 pb-3 text-sm font-medium transition-colors ${
                 activeTab === "stores"
                   ? "text-slate-900"
@@ -335,44 +405,72 @@ function Home() {
               )}
             </button>
 
+            <button
+              type="button"
+              onClick={() => handleTabChange("services")}
+              className={`relative flex cursor-pointer items-center gap-2 pb-3 text-sm font-medium transition-colors ${
+                activeTab === "services"
+                  ? "text-slate-900"
+                  : "text-slate-400 hover:text-slate-600"
+              }`}
+            >
+              <Wrench
+                className="h-4 w-4"
+                strokeWidth={1.8}
+              />
+
+              Services
+
+              {activeTab === "services" && (
+                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-slate-900" />
+              )}
+            </button>
+
           </div>
         </div>
 
         {/* Categories */}
-        <div className="mt-4 overflow-x-auto pb-1 scrollbar-none">
-          <div className="flex min-w-max gap-2">
+        {activeTab === "services" ? (
+          <ServiceCategoryGrid
+            selectedCategory={selectedCategory}
+            onSelect={handleCategoryChange}
+          />
+        ) : (
+          <div className="mt-4 overflow-x-auto pb-1 scrollbar-none">
+            <div className="flex min-w-max gap-2">
 
-            <button
-              type="button"
-              onClick={() => handleCategoryChange(null)}
-              className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                selectedCategory === null
-                  ? "border-slate-900 bg-slate-900 text-white"
-                  : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700"
-              }`}
-            >
-              All
-            </button>
-
-            {categories.map((category) => (
               <button
-                key={category}
                 type="button"
-                onClick={() =>
-                  handleCategoryChange(category)
-                }
+                onClick={() => handleCategoryChange(null)}
                 className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                  selectedCategory === category
+                  selectedCategory === null
                     ? "border-slate-900 bg-slate-900 text-white"
                     : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700"
                 }`}
               >
-                {category}
+                All
               </button>
-            ))}
 
+              {categories.map((category) => (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() =>
+                    handleCategoryChange(category)
+                  }
+                  className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    selectedCategory === category
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700"
+                  }`}
+                >
+                  {category}
+                </button>
+              ))}
+
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Loading */}
         {loading && (
@@ -391,6 +489,11 @@ function Home() {
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
               {activeTab === "products" ? (
                 <Package
+                  className="h-5 w-5 text-slate-400"
+                  strokeWidth={1.7}
+                />
+              ) : activeTab === "services" ? (
+                <Wrench
                   className="h-5 w-5 text-slate-400"
                   strokeWidth={1.7}
                 />
@@ -456,6 +559,44 @@ function Home() {
             </section>
           )}
 
+        {/* Services */}
+        {!loading &&
+          activeTab === "services" &&
+          hasResults && (
+            <section className="mt-6">
+
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                {services.map((service) => (
+                  <ProductCard
+                    key={service._id}
+                    product={service}
+                  />
+                ))}
+              </div>
+
+              {currentHasMore && (
+                <div
+                  ref={loadMoreRef}
+                  className="flex h-20 items-center justify-center"
+                >
+                  {loadingMore && (
+                    <LoaderCircle
+                      className="h-5 w-5 animate-spin text-slate-400"
+                      strokeWidth={1.8}
+                    />
+                  )}
+                </div>
+              )}
+
+              {!currentHasMore && (
+                <p className="pt-6 text-center text-xs text-slate-400">
+                  You've reached the end of the services.
+                </p>
+              )}
+
+            </section>
+          )}
+
         {/* Stores */}
         {!loading &&
           activeTab === "stores" &&
@@ -495,6 +636,14 @@ function Home() {
           )}
 
       </main>
+      <footer className="border-t border-slate-200 bg-slate-50 py-6 text-center text-xs text-slate-500">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-4 px-4">
+          <span>&copy; {new Date().getFullYear()} BharatShopy</span>
+          <Link to="/services" className="hover:text-slate-800 hover:underline">Services</Link>
+          <Link to="/vendor/apply" className="hover:text-slate-800 hover:underline">Sell on BharatShopy</Link>
+          <Link to="/terms" className="hover:text-slate-800 hover:underline">Terms &amp; Services</Link>
+        </div>
+      </footer>
     </div>
   );
 }

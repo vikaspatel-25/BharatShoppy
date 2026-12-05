@@ -15,6 +15,7 @@ import { findVendorByEmail, updateVendor, setInMemoryVendor } from "./vendorAuth
 import { logAdminAction } from "../services/auditLogService.js";
 import { findPlan } from "../services/planService.js";
 import { createAdminNotification } from "../services/notificationService.js";
+import { deleteCloudinaryMedia } from "../services/cloudinaryService.js";
 
 // In-memory fallbacks for unit testing without MongoDB
 let inMemoryApplications = new Map();
@@ -196,6 +197,66 @@ export async function requestApplicationCode(req, res) {
 }
 
 /**
+ * POST /api/vendor/apply/verify-code
+ * Verifies the 6-digit email code so the applicant can upload KYC & outlet documents.
+ */
+export async function verifyApplicationCode(req, res) {
+  try {
+    const rawEmail = req.body?.email;
+    const rawCode = req.body?.code;
+    if (!rawEmail || typeof rawEmail !== "string" || !rawEmail.includes("@")) {
+      return res.status(400).json({ message: "A valid email address is required." });
+    }
+    if (!rawCode || typeof rawCode !== "string" || rawCode.trim().length !== 6) {
+      return res.status(400).json({ message: "A 6-digit verification code is required." });
+    }
+
+    const email = rawEmail.toLowerCase().trim();
+    const code = rawCode.trim();
+    const limitsCol = getLimitsCollection();
+    const codeDoc = limitsCol
+      ? await limitsCol.findOne({ _id: `apply_code:${email}` })
+      : inMemoryApplicationCodes.get(email);
+
+    if (!codeDoc || !codeDoc.codeHash) {
+      return res.status(400).json({ message: "No active verification code found. Please request a new code." });
+    }
+    if (codeDoc.codeExpiresAt && Date.now() > codeDoc.codeExpiresAt) {
+      return res.status(400).json({ message: "Verification code has expired. Please request a new code." });
+    }
+    if ((codeDoc.codeAttempts || 0) >= 5) {
+      return res.status(429).json({ message: "Too many failed verification attempts. Please request a new code." });
+    }
+
+    if (hashString(code) !== codeDoc.codeHash) {
+      if (limitsCol) {
+        await limitsCol.updateOne({ _id: `apply_code:${email}` }, { $inc: { codeAttempts: 1 } });
+      } else {
+        codeDoc.codeAttempts = (codeDoc.codeAttempts || 0) + 1;
+      }
+      return res.status(400).json({ message: "Invalid verification code." });
+    }
+
+    // Mark verified and extend window (30 min) for document upload & form submission
+    const extendedExpiry = Date.now() + 30 * 60 * 1000;
+    if (limitsCol) {
+      await limitsCol.updateOne(
+        { _id: `apply_code:${email}` },
+        { $set: { verified: true, codeExpiresAt: extendedExpiry, updatedAt: new Date() } }
+      );
+    } else {
+      codeDoc.verified = true;
+      codeDoc.codeExpiresAt = extendedExpiry;
+    }
+
+    return res.status(200).json({ success: true, message: "Email verified." });
+  } catch (error) {
+    console.error("verifyApplicationCode error:", error);
+    return res.status(500).json({ message: "Failed to verify code." });
+  }
+}
+
+/**
  * POST /api/vendor/apply
  * Submits vendor application with verification code.
  */
@@ -213,6 +274,12 @@ export async function submitApplication(req, res) {
       storeCategory,
       description,
       address,
+      gstStatus,
+      gstin,
+      kycDocument,
+      outletPhotos,
+      agreeTerms,
+      termsVersion,
     } = req.body || {};
 
     // 1. Validate required fields
@@ -394,6 +461,21 @@ export async function submitApplication(req, res) {
     const applicationId = "app_" + crypto.randomUUID();
     const now = new Date().toISOString();
 
+    if (agreeTerms === false) {
+      return res.status(400).json({ message: "You must agree to the BharatShopy Terms & Services." });
+    }
+    if (gstStatus !== undefined && !["gst", "non_gst"].includes(gstStatus)) {
+      return res.status(400).json({ message: "Invalid GST status. Must be 'gst' or 'non_gst'." });
+    }
+    if (gstStatus === "gst" && gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i.test(String(gstin).trim())) {
+      return res.status(400).json({ message: "Please enter a valid 15-character GSTIN." });
+    }
+    if (outletPhotos !== undefined) {
+      if (!Array.isArray(outletPhotos) || outletPhotos.length !== 2 || outletPhotos.some((p) => !p?.url)) {
+        return res.status(400).json({ message: "Please upload exactly 2 photos of your store, office, or factory outlet." });
+      }
+    }
+
     const applicationDoc = {
       _id: applicationId,
       email,
@@ -402,10 +484,24 @@ export async function submitApplication(req, res) {
       slug,
       subdomain,
       phone: typeof phone === "string" ? phone.trim() : "",
-      entityType: typeof entityType === "string" ? entityType.trim() : "shopkeeper",
-      storeCategory: typeof storeCategory === "string" ? storeCategory.trim() : "General",
+      entityType: typeof entityType === "string" && entityType.trim() ? entityType.trim() : "shopkeeper",
+      storeCategory: typeof storeCategory === "string" && storeCategory.trim() ? storeCategory.trim() : "General",
       description: typeof description === "string" ? description.trim() : "",
       address: typeof address === "object" && address !== null ? address : {},
+      gstStatus: gstStatus || "non_gst",
+      gstin: typeof gstin === "string" ? gstin.trim().toUpperCase() : "",
+      kycDocument: kycDocument && typeof kycDocument === "object" && kycDocument.url ? {
+        url: String(kycDocument.url),
+        publicId: String(kycDocument.publicId || ""),
+        originalName: String(kycDocument.originalName || "document"),
+        docType: String(kycDocument.docType || (gstStatus === "gst" ? "GST Certificate" : "KYC Document")),
+      } : null,
+      outletPhotos: Array.isArray(outletPhotos)
+        ? outletPhotos.map((p) => ({ url: String(p.url), publicId: String(p.publicId || "") }))
+        : [],
+      termsAccepted: Boolean(agreeTerms),
+      termsVersion: typeof termsVersion === "string" ? termsVersion : "2026-12-v1",
+      termsAcceptedAt: agreeTerms ? now : null,
       status: "pending",
       createdAt: now,
       updatedAt: now,
@@ -592,6 +688,10 @@ export async function approveApplication(req, res) {
         maxImagesPerProduct: Number(starterPlan?.maxImagesPerProduct) || 5,
       },
       isActive: true,
+      gstStatus: app.gstStatus || "non_gst",
+      gstin: app.gstin || "",
+      kycDocument: app.kycDocument || null,
+      outletPhotos: Array.isArray(app.outletPhotos) ? app.outletPhotos : [],
       createdAt: now.toISOString(),
       updatedAt: now.toISOString(),
     };
@@ -764,6 +864,17 @@ export async function rejectApplication(req, res) {
       }
       Object.assign(app, appUpdate);
       inMemoryApplications.set(id, app);
+    }
+
+    // Clean up uploaded KYC / outlet photos from Cloudinary on rejection
+    const mediaPublicIds = [
+      app.kycDocument?.publicId,
+      ...(Array.isArray(app.outletPhotos) ? app.outletPhotos.map((p) => p?.publicId) : []),
+    ].filter(Boolean);
+    for (const pid of mediaPublicIds) {
+      await deleteCloudinaryMedia(pid).catch((err) =>
+        console.warn(`Failed to delete rejected application media (${pid}):`, err?.message || err)
+      );
     }
 
     // Update vendor record

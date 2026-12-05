@@ -4,6 +4,8 @@
  * tests can load this file directly.
  */
 
+import { PRODUCT_CATEGORIES, SERVICE_CATEGORY_NAMES } from "./categories.js";
+
 export const UNIT_PRESETS = {
   shopkeeper: ["piece", "set", "pair", "meter", "pack"],
   farmer: ["kg", "gram", "quintal", "liter", "crate", "box", "dozen"],
@@ -12,19 +14,8 @@ export const UNIT_PRESETS = {
 
 export const DEFAULT_UNITS = { shopkeeper: "piece", farmer: "kg", service_provider: "service" };
 
-export const CATEGORY_PRESETS = [
-  "Apparel & Fashion",
-  "Groceries & Organics",
-  "Electronics",
-  "Furniture & Home Decor",
-  "Home & Garden",
-  "Sports & Outdoors",
-  "Jewelry & Watches",
-  "Health & Wellness",
-  "Services & Repairs",
-  "Handicrafts & Art",
-  "Books & Stationery",
-];
+export const CATEGORY_PRESETS = PRODUCT_CATEGORIES;
+export const SERVICE_CATEGORY_PRESETS = SERVICE_CATEGORY_NAMES;
 
 /** Item details that depend on the kind of seller. Stored under product.attributes. */
 export const ITEM_DETAIL_FIELDS = {
@@ -87,9 +78,10 @@ export function productToForm(product, entityType) {
   const unit = DEFAULT_UNITS[t];
   if (!product) {
     return {
+      listingType: t === "service_provider" ? "service" : "product",
       productName: "",
       brand: "",
-      category: defaultCategory(t),
+      category: t === "service_provider" ? SERVICE_CATEGORY_NAMES[0] : defaultCategory(t),
       subCategory: "",
       price: "",
       mrp: "",
@@ -108,6 +100,7 @@ export function productToForm(product, entityType) {
   const min = priceObj ? priceObj.min : product.price;
   const max = priceObj ? priceObj.max : product.mrp;
   return {
+    listingType: product.listingType === "service" ? "service" : "product",
     productName: product.productName || "",
     brand: product.brand || "",
     category: product.category || defaultCategory(t),
@@ -147,6 +140,7 @@ export function validateProductForm(form) {
 export function buildProductPayload(form) {
   const shortDescription = String(form.shortDescription || "").trim();
   return {
+    listingType: form.listingType === "service" ? "service" : "product",
     productName: String(form.productName || "").trim(),
     brand: String(form.brand || "").trim() || undefined,
     category: form.category,

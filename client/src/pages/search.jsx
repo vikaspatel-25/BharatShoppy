@@ -12,24 +12,10 @@ import ProductCard from "@/components/productCard";
 import StoreCard from "@/components/storeCard";
 
 import { searchGlobal } from "@/services/globalSearchService";
+import { ALL_CATEGORIES } from "@/lib/categories";
 import { useLocation } from "@/context/locationContext";
 
-const categories = [
-  "Electronics",
-  "Apparel & Fashion",
-  "Groceries & Organics",
-  "Mobiles",
-  "Home & Garden",
-  "Books & Stationery",
-  "Gaming",
-  "Furniture & Home Decor",
-  "Sports & Outdoors",
-  "Computers",
-  "Pet Supplies",
-  "Gadgets",
-  "Jewelry & Watches",
-  "Audio"
-];
+const categories = ALL_CATEGORIES;
 function SearchPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();

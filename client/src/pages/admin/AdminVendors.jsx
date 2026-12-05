@@ -335,6 +335,34 @@ function VendorDialog({ row, onClose, onDone }) {
             ],
             ["Seller type", row.entityType ? getEntityConfig(row.entityType).label : ""],
             ["City", row.city],
+            [
+              "GST / KYC",
+              row.gstStatus === "gst"
+                ? `GST Registered${row.gstin ? ` (${row.gstin})` : ""}`
+                : row.kycDocument
+                  ? `Non-GST (${row.kycDocument.docType || "KYC"})`
+                  : "",
+            ],
+            [
+              "KYC / GST Doc",
+              row.kycDocument?.url && (
+                <a key="kyc" href={row.kycDocument.url} target="_blank" rel="noopener noreferrer" className="link font-medium">
+                  View {row.kycDocument.originalName || "document"}
+                </a>
+              ),
+            ],
+            [
+              "Outlet Photos",
+              Array.isArray(row.outletPhotos) && row.outletPhotos.length > 0 && (
+                <div key="photos" className="flex flex-wrap gap-2">
+                  {row.outletPhotos.map((p, i) => (
+                    <a key={i} href={p.url} target="_blank" rel="noopener noreferrer">
+                      <img src={p.url} alt={`Outlet ${i + 1}`} className="h-12 w-16 rounded border border-stone-200 object-cover" />
+                    </a>
+                  ))}
+                </div>
+              ),
+            ],
           ]}
         />
         {inHold ? (

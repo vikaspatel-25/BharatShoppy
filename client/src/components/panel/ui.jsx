@@ -211,17 +211,17 @@ export function PageHeader({ title, description, actions }) {
 /** Single number with a label. */
 export function StatCard({ label, value, icon: Icon, loading = false, hint }) {
   return (
-    <div className="card flex items-center gap-4 p-5">
+    <div className="card flex items-center gap-3 p-4 sm:gap-4 sm:p-5">
       {Icon && (
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-stone-600">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-stone-600 sm:size-10">
           <Icon size={20} aria-hidden="true" />
         </span>
       )}
       <div className="min-w-0">
-        <p className="text-2xl font-bold text-stone-900">
+        <p className="text-xl font-bold text-stone-900 sm:text-2xl">
           {loading ? <span className="inline-block h-7 w-10 animate-pulse rounded bg-stone-200" /> : value}
         </p>
-        <p className="text-sm text-stone-500">{label}</p>
+        <p className="text-xs text-stone-500 sm:text-sm">{label}</p>
         {hint && <p className="text-xs text-stone-400">{hint}</p>}
       </div>
     </div>
@@ -312,7 +312,7 @@ export function SearchInput({ id, label, value, onChange, placeholder, className
 /** Row of filter tabs with counts. tabs: [{ key, label, count }] */
 export function FilterTabs({ tabs, value, onChange, label }) {
   return (
-    <div role="tablist" aria-label={label} className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-stone-200">
+    <div role="tablist" aria-label={label} className="scrollbar-none mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-stone-200">
       {tabs.map((t) => {
         const on = value === t.key;
         return (
