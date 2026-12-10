@@ -215,7 +215,7 @@ function Store({ isolated = false, tenantSubdomain = null }) {
 
     try {
       setProductSearchLoading(true);
-      const data = await searchStoreProducts(storeId, trimmed);
+      const data = await searchStoreProducts(resolvedStoreId, trimmed);
       setProducts(data.products || []);
     } catch (err) {
       console.error("Store product search failed:", err);

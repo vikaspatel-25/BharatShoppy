@@ -725,10 +725,8 @@ I am interested in this product. Please share availability and further details.`
             </div>
 
             <p className="mt-3 text-sm leading-6 text-slate-500">
-              {product.store.address.area},{" "}
-              {product.store.address.city},{" "}
-              {product.store.address.state}{" "}
-              {product.store.address.pincode}
+              {[product.store.address.area, product.store.address.city, product.store.address.state].filter(Boolean).join(", ")}
+              {product.store.address.pincode ? ` ${product.store.address.pincode}` : ""}
             </p>
 
           </section>
