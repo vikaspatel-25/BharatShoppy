@@ -81,7 +81,7 @@ export async function uploadApplicationFile(file, { email, kind = "kyc_doc" } = 
   const signRes = await apiFetch("/api/vendor/apply/media/sign", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, kind }),
+    body: JSON.stringify({ email, kind, fileKind }),
   });
   if (!signRes.ok) {
     const body = await signRes.json().catch(() => ({}));
@@ -97,12 +97,13 @@ export async function uploadApplicationFile(file, { email, kind = "kyc_doc" } = 
   form.append("folder", sign.folder);
   if (sign.allowed_formats) form.append("allowed_formats", sign.allowed_formats);
 
-  const resourceType = fileKind === "pdf" ? "auto" : "image";
+  const resourceType = fileKind === "pdf" ? "raw" : "image";
   const result = await postWithProgress(`https://api.cloudinary.com/v1_1/${sign.cloudName}/${resourceType}/upload`, form, () => {});
   return {
     url: result.secure_url,
     publicId: result.public_id,
     originalName: file.name,
+    resourceType,
   };
 }
 

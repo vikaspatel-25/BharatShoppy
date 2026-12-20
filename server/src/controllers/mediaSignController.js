@@ -45,6 +45,7 @@ export async function signApplicationMediaUpload(req, res) {
   try {
     const rawEmail = req.body?.email;
     const kind = req.body?.kind === "outlet_photo" ? "outlet_photo" : "kyc_doc";
+    const fileKind = req.body?.fileKind === "pdf" ? "pdf" : "image";
     if (!rawEmail || typeof rawEmail !== "string" || !rawEmail.includes("@")) {
       return res.status(400).json({ message: "A valid email address is required." });
     }
@@ -65,7 +66,7 @@ export async function signApplicationMediaUpload(req, res) {
     }
 
     const emailHash = crypto.createHash("sha256").update(email).digest("hex").slice(0, 16);
-    const signedParams = signApplicationUploadParams({ emailHash, kind });
+    const signedParams = signApplicationUploadParams({ emailHash, kind, fileKind });
 
     return res.status(200).json({
       success: true,

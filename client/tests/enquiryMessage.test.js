@@ -71,4 +71,33 @@ describe("WhatsApp Enquiry Message Generator Tests", () => {
     const msg = buildEnquiryMessage(mockStore, mockCart, "   ");
     assert.ok(!msg.includes("Customer Request / Note:*"));
   });
+
+  it("generates a product inquiry for product listings even on a service_provider store", () => {
+    const serviceStore = { ...mockStore, entityType: "service_provider" };
+    const productCart = [
+      {
+        product: {
+          _id: "p_cctv",
+          listingType: "product",
+          productName: "CCTV Camera",
+          price: { min: 3000, unit: "piece" },
+          brand: "CP PLUS",
+        },
+        quantity: 1,
+      },
+    ];
+    const msg = buildEnquiryMessage(serviceStore, productCart);
+    assert.ok(msg.includes("NEW PRODUCT INQUIRY VIA BHARATSHOPY"));
+    assert.ok(!msg.includes("NEW SERVICE INQUIRY"));
+    assert.ok(msg.includes("Qty: *1 piece*"));
+  });
+
+  it("generates a combined inquiry when cart mixes products and services", () => {
+    const mixedCart = [
+      { product: { _id: "p1", listingType: "product", productName: "CCTV Camera", price: { min: 3000, unit: "piece" } }, quantity: 1 },
+      { product: { _id: "s1", listingType: "service", productName: "CCTV Installation", price: { min: 800, unit: "visit" } }, quantity: 1 },
+    ];
+    const msg = buildEnquiryMessage(mockStore, mixedCart);
+    assert.ok(msg.includes("NEW PRODUCT & SERVICE INQUIRY VIA BHARATSHOPY"));
+  });
 });

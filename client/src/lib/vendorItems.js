@@ -57,12 +57,62 @@ export function normaliseEntityType(entityType) {
   return ["shopkeeper", "farmer", "service_provider"].includes(entityType) ? entityType : "shopkeeper";
 }
 
-/** Words for "item" that suit the kind of seller. */
-export function itemWords(entityType) {
+/**
+ * Resolves the effective form entity type for a specific listing.
+ * A product on a service_provider store uses shopkeeper/farmer presets rather than service presets.
+ */
+export function effectiveListingEntity(entityType, listingType) {
   const t = normaliseEntityType(entityType);
-  if (t === "service_provider") return { one: "service", many: "services", nameLabel: "Service name", namePlaceholder: "For example, bridal blouse hand embroidery" };
+  if (listingType === "service") return "service_provider";
+  if (listingType === "product") return t === "farmer" ? "farmer" : "shopkeeper";
+  return t;
+}
+
+/** Words for "item" that suit the kind of seller or selected listing type. */
+export function itemWords(entityType, listingType) {
+  const t = effectiveListingEntity(entityType, listingType);
+  if (t === "service_provider") {
+    return { one: "service", many: "services", nameLabel: "Service name", namePlaceholder: "For example, bridal blouse hand embroidery" };
+  }
+  if (listingType === "product") {
+    if (t === "farmer") {
+      return { one: "product", many: "products", nameLabel: "Produce name", namePlaceholder: "For example, A2 desi cow ghee" };
+    }
+    return { one: "product", many: "products", nameLabel: "Product name", namePlaceholder: "For example, hand-block printed cotton kurti" };
+  }
   if (t === "farmer") return { one: "item", many: "items", nameLabel: "Produce name", namePlaceholder: "For example, A2 desi cow ghee" };
   return { one: "item", many: "items", nameLabel: "Item name", namePlaceholder: "For example, hand-block printed cotton kurti" };
+}
+
+/** Store-level labels for catalog pages, handling hybrid stores that offer both products and services. */
+export function storeCatalogWords(store, products = []) {
+  const types = new Set(
+    Array.isArray(store?.sellerTypes) && store.sellerTypes.length > 0
+      ? store.sellerTypes
+      : [normaliseEntityType(store?.entityType)]
+  );
+  const hasProducts =
+    types.has("shopkeeper") ||
+    types.has("farmer") ||
+    (Array.isArray(products) && products.some((p) => p?.listingType === "product"));
+  const hasServices =
+    types.has("service_provider") ||
+    (Array.isArray(products) && products.some((p) => p?.listingType === "service"));
+
+  if (hasProducts && hasServices) {
+    return {
+      one: "item",
+      many: "items",
+      title: "Products & services",
+      nameLabel: "Item name",
+      namePlaceholder: "For example, CCTV camera or installation",
+    };
+  }
+  const base = itemWords(store?.entityType);
+  return {
+    ...base,
+    title: base.many === "services" ? "Services" : "Items",
+  };
 }
 
 export function defaultCategory(entityType) {
@@ -149,7 +199,7 @@ export function buildProductPayload(form) {
       min: Number(form.price),
       max: form.mrp !== "" && form.mrp != null ? Number(form.mrp) : Number(form.price),
       currency: "INR",
-      unit: form.unit || "piece",
+      unit: form.unit || (form.listingType === "service" ? "service" : "piece"),
     },
     shortDescription,
     description: String(form.description || "").trim() || shortDescription,

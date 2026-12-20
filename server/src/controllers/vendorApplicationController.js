@@ -15,7 +15,7 @@ import { findVendorByEmail, updateVendor, setInMemoryVendor } from "./vendorAuth
 import { logAdminAction } from "../services/auditLogService.js";
 import { findPlan } from "../services/planService.js";
 import { createAdminNotification } from "../services/notificationService.js";
-import { deleteCloudinaryMedia } from "../services/cloudinaryService.js";
+import { deleteCloudinaryMedia, getSignedDocumentDownloadUrl } from "../services/cloudinaryService.js";
 
 // In-memory fallbacks for unit testing without MongoDB
 let inMemoryApplications = new Map();
@@ -271,7 +271,9 @@ export async function submitApplication(req, res) {
       subdomain: rawSubdomain,
       phone,
       entityType,
+      sellerTypes,
       storeCategory,
+      storeCategories,
       description,
       address,
       gstStatus,
@@ -476,6 +478,32 @@ export async function submitApplication(req, res) {
       }
     }
 
+    const allowedSellerTypes = new Set(["shopkeeper", "farmer", "service_provider"]);
+    const normalizedSellerTypes = Array.isArray(sellerTypes)
+      ? [...new Set(sellerTypes.map((t) => String(t || "").trim()).filter((t) => allowedSellerTypes.has(t)))]
+      : [];
+    const primaryEntityType =
+      typeof entityType === "string" && allowedSellerTypes.has(entityType.trim())
+        ? entityType.trim()
+        : normalizedSellerTypes[0] || "shopkeeper";
+    const finalSellerTypes = normalizedSellerTypes.length > 0 ? normalizedSellerTypes : [primaryEntityType];
+
+    const normalizedCategories = Array.isArray(storeCategories)
+      ? [...new Set(storeCategories.map((c) => String(c || "").trim()).filter(Boolean))]
+      : [];
+    const primaryCategory =
+      typeof storeCategory === "string" && storeCategory.trim()
+        ? storeCategory.trim()
+        : normalizedCategories.length > 0
+          ? normalizedCategories.join(", ")
+          : "General";
+    const finalCategories =
+      normalizedCategories.length > 0
+        ? normalizedCategories
+        : primaryCategory !== "General"
+          ? [primaryCategory]
+          : [];
+
     const applicationDoc = {
       _id: applicationId,
       email,
@@ -484,8 +512,10 @@ export async function submitApplication(req, res) {
       slug,
       subdomain,
       phone: typeof phone === "string" ? phone.trim() : "",
-      entityType: typeof entityType === "string" && entityType.trim() ? entityType.trim() : "shopkeeper",
-      storeCategory: typeof storeCategory === "string" && storeCategory.trim() ? storeCategory.trim() : "General",
+      entityType: primaryEntityType,
+      sellerTypes: finalSellerTypes,
+      storeCategory: primaryCategory,
+      storeCategories: finalCategories,
       description: typeof description === "string" ? description.trim() : "",
       address: typeof address === "object" && address !== null ? address : {},
       gstStatus: gstStatus || "non_gst",
@@ -495,6 +525,10 @@ export async function submitApplication(req, res) {
         publicId: String(kycDocument.publicId || ""),
         originalName: String(kycDocument.originalName || "document"),
         docType: String(kycDocument.docType || (gstStatus === "gst" ? "GST Certificate" : "KYC Document")),
+        resourceType:
+          kycDocument.resourceType === "raw" || String(kycDocument.url).includes("/raw/upload/")
+            ? "raw"
+            : "image",
       } : null,
       outletPhotos: Array.isArray(outletPhotos)
         ? outletPhotos.map((p) => ({ url: String(p.url), publicId: String(p.publicId || "") }))
@@ -663,7 +697,9 @@ export async function approveApplication(req, res) {
       slug: app.slug,
       subdomain: app.subdomain,
       entityType: app.entityType || "shopkeeper",
+      sellerTypes: Array.isArray(app.sellerTypes) && app.sellerTypes.length > 0 ? app.sellerTypes : [app.entityType || "shopkeeper"],
       storeCategory: app.storeCategory || "General",
+      storeCategories: Array.isArray(app.storeCategories) ? app.storeCategories : [],
       description: app.description || "",
       logo: "/assets/images/placeholders/storeLogoPlaceholder.svg",
       images: ["/assets/images/placeholders/storePlaceholder.jpeg"],
@@ -867,13 +903,22 @@ export async function rejectApplication(req, res) {
     }
 
     // Clean up uploaded KYC / outlet photos from Cloudinary on rejection
-    const mediaPublicIds = [
-      app.kycDocument?.publicId,
-      ...(Array.isArray(app.outletPhotos) ? app.outletPhotos.map((p) => p?.publicId) : []),
+    const mediaAssetsToDelete = [
+      app.kycDocument?.publicId
+        ? {
+            publicId: app.kycDocument.publicId,
+            resourceType:
+              app.kycDocument.resourceType ||
+              (String(app.kycDocument.url || "").includes("/raw/upload/") ? "raw" : "image"),
+          }
+        : null,
+      ...(Array.isArray(app.outletPhotos)
+        ? app.outletPhotos.map((p) => (p?.publicId ? { publicId: p.publicId, resourceType: "image" } : null))
+        : []),
     ].filter(Boolean);
-    for (const pid of mediaPublicIds) {
-      await deleteCloudinaryMedia(pid).catch((err) =>
-        console.warn(`Failed to delete rejected application media (${pid}):`, err?.message || err)
+    for (const asset of mediaAssetsToDelete) {
+      await deleteCloudinaryMedia(asset.publicId, asset.resourceType).catch((err) =>
+        console.warn(`Failed to delete rejected application media (${asset.publicId}):`, err?.message || err)
       );
     }
 
@@ -969,5 +1014,36 @@ export async function resendApplicationEmail(req, res) {
   } catch (error) {
     console.error("resendApplicationEmail error:", error);
     return res.status(500).json({ message: "Failed to resend application email." });
+  }
+}
+
+/**
+ * GET /api/admin/vendor-applications/:id/kyc-document
+ * Redirects to a signed Cloudinary download URL (or direct URL) so admins can view KYC/GST PDFs
+ * even when Cloudinary blocks public /image/upload/*.pdf access with 401 ACL failure.
+ */
+export async function downloadApplicationKycDocument(req, res) {
+  try {
+    const { id } = req.params;
+    const appCol = getApplicationsCollection();
+    const storesCol = getStoresCollection();
+
+    let record = appCol ? await appCol.findOne({ _id: id }) : inMemoryApplications.get(id);
+    if (!record && storesCol) {
+      record = await storesCol.findOne({ _id: id });
+    }
+    if (!record || !record.kycDocument?.url) {
+      return res.status(404).json({ message: "KYC document not found." });
+    }
+
+    const targetUrl = getSignedDocumentDownloadUrl(record.kycDocument);
+    if (!targetUrl) {
+      return res.status(404).json({ message: "KYC document URL not available." });
+    }
+
+    return res.redirect(302, targetUrl);
+  } catch (error) {
+    console.error("downloadApplicationKycDocument error:", error);
+    return res.status(500).json({ message: "Failed to open KYC document." });
   }
 }

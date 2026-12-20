@@ -5,15 +5,18 @@ import {
   buildProfilePayload,
   countActiveItems,
   discountPercent,
+  effectiveListingEntity,
   getGettingStarted,
   getItemState,
   getUploadAllowance,
+  itemWords,
   planFeatureLines,
   productErrorField,
   productToForm,
   profileErrorField,
   removePhoto,
   setCoverPhoto,
+  storeCatalogWords,
   storeToProfileForm,
   validateProductForm,
   validateProfileForm,
@@ -182,5 +185,21 @@ describe("P6: store profile and getting started", () => {
     const store = { storeName: "A", description: "d", contact: { whatsapp: "+919876543210" }, address: { city: "Pune" } };
     const all = getGettingStarted(store, [{}], { shared: true });
     assert.equal(all.complete, true);
+  });
+
+  it("uses product labels and presets when listingType is product on a service_provider store", () => {
+    assert.equal(effectiveListingEntity("service_provider", "product"), "shopkeeper");
+    assert.equal(effectiveListingEntity("service_provider", "service"), "service_provider");
+    assert.equal(effectiveListingEntity("farmer", "product"), "farmer");
+    const productWords = itemWords("service_provider", "product");
+    assert.equal(productWords.nameLabel, "Product name");
+    assert.equal(productWords.one, "product");
+    const serviceWords = itemWords("service_provider", "service");
+    assert.equal(serviceWords.nameLabel, "Service name");
+    assert.equal(serviceWords.one, "service");
+
+    const hybridWords = storeCatalogWords({ entityType: "service_provider", sellerTypes: ["shopkeeper", "service_provider"] }, []);
+    assert.equal(hybridWords.title, "Products & services");
+    assert.equal(hybridWords.one, "item");
   });
 });

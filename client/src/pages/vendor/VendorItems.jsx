@@ -9,7 +9,7 @@ import { useVendorPlan } from "@/hooks/useVendorPlan";
 import { apiFetch } from "@/lib/apiClient";
 import { toMessage } from "@/lib/formatDate";
 import { scrollToTop } from "@/lib/scrollPanel";
-import { countActiveItems, formatItemPrice, getItemState, getUploadAllowance, itemWords } from "@/lib/vendorItems";
+import { countActiveItems, formatItemPrice, getItemState, getUploadAllowance, storeCatalogWords } from "@/lib/vendorItems";
 
 const STATE_BADGE = {
   active: { tone: "success", label: "Active" },
@@ -23,7 +23,7 @@ export default function VendorItems() {
   const { toast } = useToast();
   const location = useLocation();
   const navigate = useNavigate();
-  const words = itemWords(store?.entityType);
+  const words = storeCatalogWords(store, products);
 
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState("all");
@@ -91,7 +91,7 @@ export default function VendorItems() {
     <>
       <PlanBanner store={store} sub={info?.subscription} />
       <PageHeader
-        title={words.many === "services" ? "Services" : "Items"}
+        title={words.title}
         description={`${counts.active} active of ${allowance.limit} allowed on your plan. Switched-off ${words.many} don't count.`}
         actions={
           allowance.allowed ? (

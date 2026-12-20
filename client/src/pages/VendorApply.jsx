@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CheckCircle2, FileText, Loader2, Mail, Send, Trash2, Upload } from "lucide-react";
 import { AuthLayout, Field, FormSection, Modal, Notice, inputClass } from "@/components/panel/ui";
 import { TERMS_AND_CONDITIONS, TERMS_VERSION } from "@/data/termsData";
+import { useCategories } from "@/hooks/useCategories";
 import { apiFetch } from "@/lib/apiClient";
 import { toMessage } from "@/lib/formatDate";
 import { uploadApplicationFile } from "@/lib/mediaUpload";
@@ -22,7 +23,14 @@ const NON_GST_DOC_TYPES = [
   "Shop & Establishment / Trade License",
 ];
 
+const SELLER_TYPE_OPTIONS = [
+  { id: "shopkeeper", label: "Products (Retail / Wholesale / Store)" },
+  { id: "service_provider", label: "Services (Repair / Installation / Consultation)" },
+  { id: "farmer", label: "Farm Produce (Farmer)" },
+];
+
 export default function VendorApply() {
+  const { productCategories, serviceCategories } = useCategories();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -44,6 +52,8 @@ export default function VendorApply() {
   const [outletPhotos, setOutletPhotos] = useState([null, null]);
   const [uploadingSlot, setUploadingSlot] = useState(null);
   const [agreeTerms, setAgreeTerms] = useState(false);
+  const [sellerTypes, setSellerTypes] = useState(["shopkeeper"]);
+  const [storeCategories, setStoreCategories] = useState([]);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
 
   const [loading, setLoading] = useState(false);
@@ -160,6 +170,14 @@ export default function VendorApply() {
       fail("Please verify your email address with the 6-digit code first.");
       return;
     }
+    if (sellerTypes.length === 0) {
+      fail("Please select at least one seller type (Products, Services, or Farm Produce).");
+      return;
+    }
+    if (storeCategories.length === 0) {
+      fail("Please select at least one business category.");
+      return;
+    }
     if (formData.gstStatus === "gst" && !formData.gstin.trim()) {
       fail("Please enter your 15-character GSTIN.");
       return;
@@ -193,6 +211,10 @@ export default function VendorApply() {
           slug: formData.slug,
           subdomain: formData.subdomain,
           phone: formData.phone,
+          entityType: sellerTypes[0],
+          sellerTypes,
+          storeCategory: storeCategories.join(", "),
+          storeCategories,
           description: formData.description,
           code: code.trim(),
           address: { city: formData.city, state: formData.state },
@@ -339,6 +361,61 @@ export default function VendorApply() {
               className={inputClass(false)}
             />
           </Field>
+          <fieldset>
+            <legend className="field-label">What do you offer? (Select all that apply)</legend>
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              {SELLER_TYPE_OPTIONS.map((opt) => {
+                const checked = sellerTypes.includes(opt.id);
+                return (
+                  <label
+                    key={opt.id}
+                    className="flex cursor-pointer items-start gap-2.5 rounded-lg border-2 border-stone-200 p-3 hover:border-stone-300 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/50"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => {
+                        setSellerTypes((prev) =>
+                          prev.includes(opt.id) ? prev.filter((t) => t !== opt.id) : [...prev, opt.id]
+                        );
+                      }}
+                      className="checkbox mt-0.5"
+                    />
+                    <span className="text-sm font-medium text-stone-900">{opt.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="field-label">Business categories (Select one or more)</legend>
+            <div className="flex flex-wrap gap-2">
+              {[...new Set([
+                ...(sellerTypes.includes("shopkeeper") || sellerTypes.includes("farmer") || sellerTypes.length === 0 ? productCategories : []),
+                ...(sellerTypes.includes("service_provider") ? serviceCategories : []),
+              ])].map((cat) => {
+                const selected = storeCategories.includes(cat);
+                return (
+                  <label
+                    key={cat}
+                    className="cursor-pointer rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium text-stone-700 hover:border-stone-400 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-800"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      onChange={() =>
+                        setStoreCategories((prev) =>
+                          prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
+                        )
+                      }
+                      className="sr-only"
+                    />
+                    {cat}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
         </FormSection>
 
         <FormSection id="address" step={3} title="Store web address" description="Lowercase letters, numbers and hyphens. Suggested from your store name.">
