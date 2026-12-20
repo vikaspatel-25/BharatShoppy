@@ -9,7 +9,7 @@ import { useToast } from "@/context/ToastContext";
 import { planStatusBadge, useVendorPlan } from "@/hooks/useVendorPlan";
 import { getTenantStoreUrl } from "@/lib/domainUtils";
 import { formatDisplayDate } from "@/lib/formatDate";
-import { countActiveItems, getGettingStarted, getItemState, getUploadAllowance, itemWords } from "@/lib/vendorItems";
+import { countActiveItems, getGettingStarted, getItemState, getUploadAllowance, storeCatalogWords } from "@/lib/vendorItems";
 
 const SHARED_KEY = "bs-vendor-shared-link";
 
@@ -36,7 +36,7 @@ export default function VendorHome() {
   const [qrOpen, setQrOpen] = useState(false);
   const [shared, setShared] = useState(() => readShared(storeId));
 
-  const words = itemWords(store?.entityType);
+  const words = storeCatalogWords(store, products);
   const sub = info?.subscription;
   const active = countActiveItems(products);
   const hidden = products.filter((p) => getItemState(p) === "hidden").length;

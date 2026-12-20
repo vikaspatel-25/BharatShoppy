@@ -16,6 +16,7 @@ import {
   profileErrorField,
   removePhoto,
   setCoverPhoto,
+  storeCatalogWords,
   storeToProfileForm,
   validateProductForm,
   validateProfileForm,
@@ -196,5 +197,9 @@ describe("P6: store profile and getting started", () => {
     const serviceWords = itemWords("service_provider", "service");
     assert.equal(serviceWords.nameLabel, "Service name");
     assert.equal(serviceWords.one, "service");
+
+    const hybridWords = storeCatalogWords({ entityType: "service_provider", sellerTypes: ["shopkeeper", "service_provider"] }, []);
+    assert.equal(hybridWords.title, "Products & services");
+    assert.equal(hybridWords.one, "item");
   });
 });

@@ -84,6 +84,37 @@ export function itemWords(entityType, listingType) {
   return { one: "item", many: "items", nameLabel: "Item name", namePlaceholder: "For example, hand-block printed cotton kurti" };
 }
 
+/** Store-level labels for catalog pages, handling hybrid stores that offer both products and services. */
+export function storeCatalogWords(store, products = []) {
+  const types = new Set(
+    Array.isArray(store?.sellerTypes) && store.sellerTypes.length > 0
+      ? store.sellerTypes
+      : [normaliseEntityType(store?.entityType)]
+  );
+  const hasProducts =
+    types.has("shopkeeper") ||
+    types.has("farmer") ||
+    (Array.isArray(products) && products.some((p) => p?.listingType === "product"));
+  const hasServices =
+    types.has("service_provider") ||
+    (Array.isArray(products) && products.some((p) => p?.listingType === "service"));
+
+  if (hasProducts && hasServices) {
+    return {
+      one: "item",
+      many: "items",
+      title: "Products & services",
+      nameLabel: "Item name",
+      namePlaceholder: "For example, CCTV camera or installation",
+    };
+  }
+  const base = itemWords(store?.entityType);
+  return {
+    ...base,
+    title: base.many === "services" ? "Services" : "Items",
+  };
+}
+
 export function defaultCategory(entityType) {
   const t = normaliseEntityType(entityType);
   if (t === "farmer") return "Groceries & Organics";
