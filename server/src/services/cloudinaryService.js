@@ -96,7 +96,7 @@ export function signUploadParams({ storeId }) {
 /**
  * Generates signed parameters for vendor application document & outlet photo uploads.
  */
-export function signApplicationUploadParams({ emailHash, kind = "kyc_doc" }) {
+export function signApplicationUploadParams({ emailHash, kind = "kyc_doc", fileKind = "image" }) {
   if (!isCloudinaryConfigured()) {
     const error = new Error("Cloudinary media service is not configured. Media signing is disabled.");
     error.status = 503;
@@ -104,7 +104,7 @@ export function signApplicationUploadParams({ emailHash, kind = "kyc_doc" }) {
   }
 
   if (testCloudinaryClient?.signApplicationUploadParams) {
-    return testCloudinaryClient.signApplicationUploadParams({ emailHash, kind });
+    return testCloudinaryClient.signApplicationUploadParams({ emailHash, kind, fileKind });
   }
 
   configureCloudinary();
@@ -112,13 +112,16 @@ export function signApplicationUploadParams({ emailHash, kind = "kyc_doc" }) {
   const timestamp = Math.floor(Date.now() / 1000);
   const subFolder = kind === "outlet_photo" ? "outlet" : "kyc";
   const folder = `bharatshopy/applications/${emailHash}/${subFolder}`;
-  const allowed_formats = kind === "outlet_photo" ? "jpg,jpeg,png,webp" : "jpg,jpeg,png,webp,pdf";
+  const isRawPdf = kind !== "outlet_photo" && fileKind === "pdf";
+  const allowed_formats = kind === "outlet_photo" ? "jpg,jpeg,png,webp" : isRawPdf ? null : "jpg,jpeg,png,webp,pdf";
 
   const paramsToSign = {
-    allowed_formats,
     folder,
     timestamp,
   };
+  if (allowed_formats) {
+    paramsToSign.allowed_formats = allowed_formats;
+  }
 
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
   let signature;
@@ -137,21 +140,57 @@ export function signApplicationUploadParams({ emailHash, kind = "kyc_doc" }) {
     timestamp,
     folder,
     allowed_formats,
+    resourceType: isRawPdf ? "raw" : "image",
     apiKey: process.env.CLOUDINARY_API_KEY,
     cloudName: process.env.CLOUDINARY_CLOUD_NAME,
-    allowedFormats: allowed_formats.split(","),
+    allowedFormats: isRawPdf ? ["pdf"] : allowed_formats.split(","),
     maxFileSize: kind === "outlet_photo" ? 5 * 1024 * 1024 : 10 * 1024 * 1024,
   };
 }
 
 /**
- * Deletes a single image resource from Cloudinary by its publicId.
+ * Generates an authenticated Cloudinary download URL for a stored KYC document,
+ * bypassing public CDN ACL restrictions on legacy image-uploaded PDFs.
  */
-export async function deleteCloudinaryMedia(publicId) {
+export function getSignedDocumentDownloadUrl(kycDocument) {
+  if (!kycDocument?.url) return null;
+  const rawUrl = String(kycDocument.url);
+  if (!isCloudinaryConfigured()) return rawUrl;
+
+  const match = rawUrl.match(/res\.cloudinary\.com\/[^/]+\/(image|raw)\/upload\/(?:v\d+\/)?(.+)$/i);
+  if (!match) return rawUrl;
+
+  const detectedResourceType = kycDocument.resourceType || match[1].toLowerCase();
+  const pathWithExt = match[2].split("?")[0];
+  const extMatch = pathWithExt.match(/\.([a-z0-9]+)$/i);
+  const format = extMatch ? extMatch[1].toLowerCase() : "";
+  const publicId =
+    kycDocument.publicId ||
+    (detectedResourceType === "raw" ? pathWithExt : pathWithExt.replace(/\.[a-z0-9]+$/i, ""));
+
+  if (!publicId) return rawUrl;
+
+  configureCloudinary();
+  if (detectedResourceType === "image" && format === "pdf") {
+    const expiresAt = Math.floor(Date.now() / 1000) + 300;
+    return cloudinary.utils.private_download_url(publicId, "pdf", {
+      resource_type: "image",
+      type: "upload",
+      expires_at: expiresAt,
+      attachment: false,
+    });
+  }
+  return rawUrl;
+}
+
+/**
+ * Deletes a single media resource from Cloudinary by its publicId.
+ */
+export async function deleteCloudinaryMedia(publicId, resourceType = "image") {
   if (!publicId || typeof publicId !== "string") return null;
 
   if (testCloudinaryClient?.destroy) {
-    return await testCloudinaryClient.destroy(publicId);
+    return await testCloudinaryClient.destroy(publicId, resourceType);
   }
 
   if (!isCloudinaryConfigured()) {
@@ -162,7 +201,7 @@ export async function deleteCloudinaryMedia(publicId) {
   configureCloudinary();
 
   try {
-    const result = await cloudinary.uploader.destroy(publicId);
+    const result = await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
     return result;
   } catch (error) {
     console.error(`Failed to delete media ${publicId} from Cloudinary:`, error);

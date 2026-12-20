@@ -156,8 +156,23 @@ export default function AdminApplications() {
                           </span>
                         ),
                       ],
-                      ["Seller type", app.entityType ? getEntityConfig(app.entityType).label : ""],
-                      ["Category", app.storeCategory],
+                      [
+                        "Seller type",
+                        (Array.isArray(app.sellerTypes) && app.sellerTypes.length > 0
+                          ? app.sellerTypes
+                          : app.entityType
+                            ? [app.entityType]
+                            : []
+                        )
+                          .map((t) => getEntityConfig(t).label)
+                          .join(", "),
+                      ],
+                      [
+                        "Category",
+                        Array.isArray(app.storeCategories) && app.storeCategories.length > 0
+                          ? app.storeCategories.join(", ")
+                          : app.storeCategory,
+                      ],
                       ["Store address", app.subdomain || app.slug ? `${app.subdomain || app.slug}.bharatshopy.com` : ""],
                       ["Location", address],
                       ["Description", app.description],
@@ -174,7 +189,11 @@ export default function AdminApplications() {
                         app.kycDocument?.url && (
                           <a
                             key="kyc"
-                            href={app.kycDocument.url}
+                            href={
+                              /res\.cloudinary\.com\/[^/]+\/image\/upload\/.*\.pdf(\?|$)/i.test(app.kycDocument.url)
+                                ? `/api/admin/vendor-applications/${encodeURIComponent(app._id)}/kyc-document`
+                                : app.kycDocument.url
+                            }
                             target="_blank"
                             rel="noopener noreferrer"
                             className="link font-medium"

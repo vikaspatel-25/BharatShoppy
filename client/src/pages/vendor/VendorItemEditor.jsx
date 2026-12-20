@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Camera, Image as ImageIcon, Loader2, Package, Save, Star, Trash2, X } from "lucide-react";
 import { EmptyState, Field, FormSection, LoadingState, Notice, PageHeader, inputClass } from "@/components/panel/ui";
+import WebcamCaptureModal from "@/components/vendor/WebcamCaptureModal";
 import { PlanBanner } from "@/components/vendor/vendorParts";
 import { useVendorSession } from "@/context/PanelSession";
 import { useToast } from "@/context/ToastContext";
@@ -12,11 +13,13 @@ import { toMessage } from "@/lib/formatDate";
 import { uploadProductPhotos } from "@/lib/mediaUpload";
 import { scrollToTop } from "@/lib/scrollPanel";
 import {
+  DEFAULT_UNITS,
   ITEM_DETAIL_FIELDS,
   UNIT_PRESETS,
   buildProductPayload,
   countActiveItems,
   discountPercent,
+  effectiveListingEntity,
   getItemState,
   getUploadAllowance,
   itemWords,
@@ -49,7 +52,18 @@ export default function VendorItemEditor() {
 
   if (editing && !original) {
     if (!lookedAgain) return <LoadingState label="Loading this item…" />;
-    return (
+    const handleTakePhotoClick = () => {
+    const isMobile =
+      typeof navigator !== "undefined" &&
+      /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent || "");
+    if (!isMobile && typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
+      setWebcamOpen(true);
+      return;
+    }
+    cameraRef.current?.click();
+  };
+
+  return (
       <EmptyState
         icon={Package}
         title="This item wasn't found"
@@ -75,13 +89,14 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
   const hiddenByAdmin = editing && getItemState(original) === "hidden";
 
   const [form, setForm] = useState(() => productToForm(original, entityType));
-  const effectiveType = form.listingType === "service" ? "service_provider" : entityType;
-  const words = itemWords(effectiveType);
+  const effectiveType = effectiveListingEntity(entityType, form.listingType);
+  const words = itemWords(entityType, form.listingType);
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
   const [tagInput, setTagInput] = useState("");
   const [upload, setUpload] = useState(null); // { index, total, percent }
   const [saving, setSaving] = useState(false);
+  const [webcamOpen, setWebcamOpen] = useState(false);
   const cameraRef = useRef(null);
   const galleryRef = useRef(null);
 
@@ -198,6 +213,17 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
   const units = UNIT_PRESETS[effectiveType];
   const detailFields = ITEM_DETAIL_FIELDS[effectiveType];
 
+  const handleTakePhotoClick = () => {
+    const isMobile =
+      typeof navigator !== "undefined" &&
+      /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent || "");
+    if (!isMobile && typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
+      setWebcamOpen(true);
+      return;
+    }
+    cameraRef.current?.click();
+  };
+
   return (
     <>
       <Link to="/vendor/items" className="link mb-4 inline-flex items-center gap-1.5 text-sm">
@@ -205,7 +231,7 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
       </Link>
       <PlanBanner store={store} sub={sub} />
       <PageHeader
-        title={editing ? `Edit ${words.one}` : `Add ${words.one === "service" ? "a service" : "an item"}`}
+        title={editing ? `Edit ${words.one}` : form.listingType === "service" ? "Add a service" : "Add a product"}
         description={
           editing ? (
             <span className="line-clamp-2" title={original.productName}>
@@ -246,7 +272,7 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
           <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => handleFiles(e.target.files)} tabIndex={-1} aria-hidden="true" />
           <input ref={galleryRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => handleFiles(e.target.files)} tabIndex={-1} aria-hidden="true" />
           <div id="images" tabIndex={-1} className="grid grid-cols-2 gap-3 outline-none">
-            <button type="button" onClick={() => cameraRef.current?.click()} disabled={blocked || uploading || slotsLeft <= 0} className="btn btn-secondary btn-lg">
+            <button type="button" onClick={handleTakePhotoClick} disabled={blocked || uploading || slotsLeft <= 0} className="btn btn-secondary btn-lg">
               <Camera size={18} aria-hidden="true" /> Take photo
             </button>
             <button type="button" onClick={() => galleryRef.current?.click()} disabled={blocked || uploading || slotsLeft <= 0} className="btn btn-secondary btn-lg">
@@ -308,8 +334,9 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
                     value={opt.id}
                     checked={form.listingType === opt.id}
                     onChange={() => {
+                      const nextEntity = effectiveListingEntity(entityType, opt.id);
                       const nextList = opt.id === "service" ? serviceCategories : productCategories;
-                      const nextUnit = opt.id === "service" ? "service" : UNIT_PRESETS[entityType]?.[0] || "piece";
+                      const nextUnit = DEFAULT_UNITS[nextEntity] || (opt.id === "service" ? "service" : "piece");
                       set({
                         listingType: opt.id,
                         category: nextList.includes(form.category) ? form.category : nextList[0],
@@ -504,6 +531,13 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
           </button>
         </div>
       </form>
+      {webcamOpen && (
+        <WebcamCaptureModal
+          onClose={() => setWebcamOpen(false)}
+          onCapture={(file) => handleFiles([file])}
+          onFallbackFilePicker={() => galleryRef.current?.click()}
+        />
+      )}
     </>
   );
 }

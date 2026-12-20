@@ -333,7 +333,23 @@ function VendorDialog({ row, onClose, onDone }) {
                 </span>
               ),
             ],
-            ["Seller type", row.entityType ? getEntityConfig(row.entityType).label : ""],
+            [
+              "Seller type",
+              (Array.isArray(row.sellerTypes) && row.sellerTypes.length > 0
+                ? row.sellerTypes
+                : row.entityType
+                  ? [row.entityType]
+                  : []
+              )
+                .map((t) => getEntityConfig(t).label)
+                .join(", "),
+            ],
+            [
+              "Category",
+              Array.isArray(row.storeCategories) && row.storeCategories.length > 0
+                ? row.storeCategories.join(", ")
+                : row.category,
+            ],
             ["City", row.city],
             [
               "GST / KYC",
@@ -346,7 +362,17 @@ function VendorDialog({ row, onClose, onDone }) {
             [
               "KYC / GST Doc",
               row.kycDocument?.url && (
-                <a key="kyc" href={row.kycDocument.url} target="_blank" rel="noopener noreferrer" className="link font-medium">
+                <a
+                  key="kyc"
+                  href={
+                    /res\.cloudinary\.com\/[^/]+\/image\/upload\/.*\.pdf(\?|$)/i.test(row.kycDocument.url)
+                      ? `/api/admin/vendor-applications/${encodeURIComponent(row.storeId)}/kyc-document`
+                      : row.kycDocument.url
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="link font-medium"
+                >
                   View {row.kycDocument.originalName || "document"}
                 </a>
               ),

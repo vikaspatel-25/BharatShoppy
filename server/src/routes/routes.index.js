@@ -57,6 +57,7 @@ import {
   approveApplication,
   rejectApplication,
   resendApplicationEmail,
+  downloadApplicationKycDocument,
 } from "../controllers/vendorApplicationController.js";
 
 import {
@@ -158,6 +159,7 @@ router.post("/admin/store/:storeId/resend-subscription-email", requireAdmin, res
 
 // Admin Vendor Applications Management Desk
 router.get("/admin/vendor-applications", requireAdmin, listApplications);
+router.get("/admin/vendor-applications/:id/kyc-document", requireAdmin, downloadApplicationKycDocument);
 router.post("/admin/vendor-applications/:id/approve", requireAdmin, approveApplication);
 router.post("/admin/vendor-applications/:id/reject", requireAdmin, rejectApplication);
 router.post("/admin/vendor-applications/:id/resend-email", requireAdmin, resendApplicationEmail);

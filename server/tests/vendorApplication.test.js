@@ -716,5 +716,59 @@ describe("Vendor Application and Approval Flow (A3)", () => {
       });
       assert.equal(res2.status, 403, "Removed vendor must be blocked from re-applying with 403");
     });
+
+    it("stores multi-select sellerTypes and storeCategories and serves KYC document redirect for admins", async () => {
+      const code = "654987";
+      const hash = (await import("../src/lib/tokenHelper.js")).hashString(code);
+      setInMemoryApplicationCode("hybrid@example.com", {
+        codeHash: hash,
+        codeExpiresAt: Date.now() + 600000,
+        attempts: 0,
+      });
+
+      const applyRes = await fetch(`${baseUrl}/api/vendor/apply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Akhilesh Khede",
+          email: "hybrid@example.com",
+          code,
+          storeName: "Alyka Electronics",
+          slug: "alyka-electronics",
+          subdomain: "alyka-electronics",
+          sellerTypes: ["shopkeeper", "service_provider"],
+          storeCategories: ["Electronics", "CCTV Camera Installation & Repair"],
+          kycDocument: {
+            url: "https://res.cloudinary.com/demo/raw/upload/v1/bharatshopy/applications/abc/kyc/gst.pdf",
+            publicId: "bharatshopy/applications/abc/kyc/gst.pdf",
+            originalName: "GST Certificate.pdf",
+            resourceType: "raw",
+          },
+        }),
+      });
+      assert.equal(applyRes.status, 201);
+
+      const listRes = await fetch(`${baseUrl}/api/admin/vendor-applications`, {
+        headers: { Cookie: `admin_session=${adminToken}` },
+      });
+      assert.equal(listRes.status, 200);
+      const listData = await listRes.json();
+      const hybridApp = listData.applications.find((a) => a.email === "hybrid@example.com");
+      assert.ok(hybridApp);
+      assert.deepEqual(hybridApp.sellerTypes, ["shopkeeper", "service_provider"]);
+      assert.deepEqual(hybridApp.storeCategories, ["Electronics", "CCTV Camera Installation & Repair"]);
+      assert.equal(hybridApp.storeCategory, "Electronics, CCTV Camera Installation & Repair");
+      assert.equal(hybridApp.kycDocument.resourceType, "raw");
+
+      const docRes = await fetch(
+        `${baseUrl}/api/admin/vendor-applications/${hybridApp._id}/kyc-document`,
+        { headers: { Cookie: `admin_session=${adminToken}` }, redirect: "manual" }
+      );
+      assert.equal(docRes.status, 302);
+      assert.equal(
+        docRes.headers.get("location"),
+        "https://res.cloudinary.com/demo/raw/upload/v1/bharatshopy/applications/abc/kyc/gst.pdf"
+      );
+    });
   });
 });
