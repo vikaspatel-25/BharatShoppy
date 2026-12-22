@@ -357,7 +357,28 @@ function Home() {
       {/* <Header /> */}
 
       <main className="mx-auto max-w-7xl px-3.5 py-5 sm:px-6 sm:py-6 lg:px-8">
-        <h1 className="sr-only">BharatShopy: local shops, farmers and services near you</h1>
+
+        {/* What BharatShopy is, in one line and three steps. Kept short so the listings stay above the fold on a phone. */}
+        <section aria-labelledby="home-intro" className="mb-5 rounded-2xl border border-orange-100 bg-orange-50/60 px-4 py-4 sm:px-6">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <h1 id="home-intro" className="text-base font-bold text-[#0f2747] sm:text-lg">
+                Local shops, farmers and services near you
+              </h1>
+              <ol className="mt-2 flex flex-col gap-1 text-xs text-slate-600 sm:flex-row sm:flex-wrap sm:gap-x-5 sm:text-sm">
+                <li><span className="font-semibold text-orange-700">1.</span> Find what you need nearby</li>
+                <li><span className="font-semibold text-orange-700">2.</span> Add items to your Enquiry Bag</li>
+                <li><span className="font-semibold text-orange-700">3.</span> Send one WhatsApp message to the seller</li>
+              </ol>
+            </div>
+            <Link
+              to="/sell"
+              className="inline-flex shrink-0 items-center gap-1 self-start text-xs font-semibold text-orange-700 hover:underline sm:text-sm lg:self-center"
+            >
+              Have a shop, farm or service? Sell on BharatShopy →
+            </Link>
+          </div>
+        </section>
 
         {/* Tabs */}
         <div className="border-b border-slate-200">
@@ -600,15 +621,6 @@ function Home() {
           )}
 
       </main>
-      <footer className="border-t border-slate-200 bg-slate-50 py-6 text-center text-xs text-slate-500">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-4 px-4">
-          <img src="/brand/bharatshopy-logo.png" alt="BharatShopy" width="138" height="38" className="h-[38px] w-auto" loading="lazy" />
-          <span>&copy; {new Date().getFullYear()} BharatShopy</span>
-          <Link to="/services" className="hover:text-slate-800 hover:underline">Services</Link>
-          <Link to="/vendor/apply" className="hover:text-slate-800 hover:underline">Sell on BharatShopy</Link>
-          <Link to="/terms" className="hover:text-slate-800 hover:underline">Terms &amp; Services</Link>
-        </div>
-      </footer>
     </div>
   );
 }

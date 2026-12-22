@@ -10,6 +10,7 @@ function serviceUnitOnProductMessage(listingType, unit) {
 }
 import { createAdminNotification } from "../services/notificationService.js";
 import { checkProductUploadQuota } from "../services/quotaService.js";
+import { validateBusinessHours } from "../lib/businessHours.js";
 import {
   validateProductMedia,
   verifyUploadedMediaSizes,
@@ -160,6 +161,14 @@ export async function updateVendorProfile(req, res) {
       }
     }
 
+    // 7. Validate business hours: null removes them, otherwise one entry per known day
+    let cleanHours;
+    if (businessHours !== undefined) {
+      const result = validateBusinessHours(businessHours);
+      if (result.error) return res.status(400).json({ message: result.error });
+      cleanHours = result.value;
+    }
+
     const updateFields = {
       updatedAt: new Date().toISOString(),
     };
@@ -173,7 +182,7 @@ export async function updateVendorProfile(req, res) {
       if (typeof cleanContact.email === "string") cleanContact.email = cleanContact.email.trim();
       updateFields.contact = { ...store.contact, ...cleanContact };
     }
-    if (businessHours) updateFields.businessHours = businessHours;
+    if (cleanHours !== undefined) updateFields.businessHours = cleanHours;
     if (cleanSellerTypes) {
       updateFields.sellerTypes = cleanSellerTypes;
       // The main type is the first one chosen, unless the body names another one in the list

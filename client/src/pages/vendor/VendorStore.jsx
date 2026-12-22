@@ -5,12 +5,13 @@ import { useVendorSession } from "@/context/PanelSession";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch } from "@/lib/apiClient";
 import { getTenantStoreUrl } from "@/lib/domainUtils";
+import { DAYS } from "@/lib/businessHours";
 import { ENTITY_TYPES } from "@/lib/entityTypes";
 import { toMessage } from "@/lib/formatDate";
 import { scrollToTop } from "@/lib/scrollPanel";
 import { STORE_DETAIL_FIELDS, buildProfilePayload, profileErrorField, storeToProfileForm, validateProfileForm } from "@/lib/vendorItems";
 
-const FIELD_ORDER = ["entityType", "storeName", "description", "phone", "whatsapp"];
+const FIELD_ORDER = ["entityType", "storeName", "description", "phone", "whatsapp", "hours"];
 
 export default function VendorStore() {
   const { store, storeId, setStore } = useVendorSession();
@@ -212,7 +213,66 @@ export default function VendorStore() {
           </div>
         </FormSection>
 
-        <FormSection id="address" step={5} title="Store web address" description="Set when your store was approved. Contact the BharatShopy team to change it.">
+        <FormSection id="hours-section" step={5} title="Opening hours" description="Shown on your store page with an “Open now” label.">
+          <div id="hours" tabIndex={-1} className="space-y-4 outline-none">
+            <label className="flex cursor-pointer items-center gap-3 text-sm font-medium text-stone-800">
+              <input
+                type="checkbox"
+                className="checkbox"
+                checked={form.hours.enabled}
+                onChange={(e) => {
+                  set({ hours: { ...form.hours, enabled: e.target.checked } });
+                  if (errors.hours) setErrors((x) => ({ ...x, hours: undefined }));
+                }}
+              />
+              Show opening hours on my store page
+            </label>
+            {form.hours.enabled && (
+              <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200">
+                {DAYS.map(({ key, label }) => {
+                  const day = form.hours.days[key];
+                  const setDay = (patch) => {
+                    set({ hours: { ...form.hours, days: { ...form.hours.days, [key]: { ...day, ...patch } } } });
+                    if (errors.hours) setErrors((x) => ({ ...x, hours: undefined }));
+                  };
+                  return (
+                    <li key={key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 sm:flex-nowrap">
+                      <span className="w-24 shrink-0 text-sm font-semibold text-stone-800">{label}</span>
+                      <label className="flex cursor-pointer items-center gap-2 text-sm text-stone-600">
+                        <input type="checkbox" className="checkbox" checked={!day.closed} onChange={(e) => setDay({ closed: !e.target.checked })} />
+                        Open
+                      </label>
+                      {day.closed ? (
+                        <span className="text-sm text-stone-500">Closed</span>
+                      ) : (
+                        <span className="flex items-center gap-2">
+                          <input
+                            type="time"
+                            aria-label={`${label} opening time`}
+                            value={day.open}
+                            onChange={(e) => setDay({ open: e.target.value })}
+                            className={`${inputClass(false)} w-32`}
+                          />
+                          <span className="text-sm text-stone-500">to</span>
+                          <input
+                            type="time"
+                            aria-label={`${label} closing time`}
+                            value={day.close}
+                            onChange={(e) => setDay({ close: e.target.value })}
+                            className={`${inputClass(false)} w-32`}
+                          />
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {errors.hours && <p className="field-error">{errors.hours}</p>}
+          </div>
+        </FormSection>
+
+        <FormSection id="address" step={6} title="Store web address" description="Set when your store was approved. Contact the BharatShopy team to change it.">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <p className="min-w-0 flex-1 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2.5 font-mono text-sm break-all text-stone-700">{storeUrl}</p>
             <button type="button" onClick={copy} className="btn btn-secondary">

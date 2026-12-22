@@ -212,6 +212,39 @@ describe("Write Input Validation Tests (M1)", () => {
       assert.equal(res.statusCode, 200);
       assert.equal(res.body.store.contact.phone, "+919876543210");
     });
+
+    it("GRW1: saves opening hours with closed days, drops unknown fields, and null removes them", async () => {
+      const ok = createMockRes();
+      await updateVendorProfile({
+        params: { storeId: "store_m1_test" },
+        store: mockStores[0],
+        body: { businessHours: { monday: { open: "09:00", close: "19:00", extra: "x" }, sunday: { closed: true } } },
+      }, ok);
+      assert.equal(ok.statusCode, 200);
+      assert.deepEqual(ok.body.store.businessHours.monday, { open: "09:00", close: "19:00" });
+      assert.deepEqual(ok.body.store.businessHours.sunday, { closed: true });
+      assert.deepEqual(ok.body.store.businessHours.tuesday, { closed: true });
+
+      const cleared = createMockRes();
+      await updateVendorProfile({ params: { storeId: "store_m1_test" }, store: mockStores[0], body: { businessHours: null } }, cleared);
+      assert.equal(cleared.statusCode, 200);
+      assert.equal(cleared.body.store.businessHours, null);
+    });
+
+    it("GRW1: rejects bad opening hours with 400", async () => {
+      for (const businessHours of [
+        "9 to 5",
+        [],
+        { funday: { open: "09:00", close: "17:00" } },
+        { monday: { open: "9am", close: "17:00" } },
+        { monday: { open: "18:00", close: "09:00" } },
+        { monday: "09:00-17:00" },
+      ]) {
+        const res = createMockRes();
+        await updateVendorProfile({ params: { storeId: "store_m1_test" }, store: mockStores[0], body: { businessHours } }, res);
+        assert.equal(res.statusCode, 400, JSON.stringify(businessHours));
+      }
+    });
   });
 
   describe("addVendorProduct Validation", () => {

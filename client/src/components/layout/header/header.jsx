@@ -44,12 +44,14 @@ function Header() {
             <Wrench className="w-3.5 h-3.5 text-orange-600" />
             <span>Services</span>
           </Link>
+          {/* Shown on every screen size: most sellers browse on a phone. Icon only on small screens. */}
           <Link
-            to="/vendor"
-            className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 text-stone-700 hover:text-stone-900 hover:bg-stone-50 text-xs font-semibold transition"
+            to="/sell"
+            aria-label="For sellers: sell on BharatShopy"
+            className="inline-flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl border border-stone-200 text-stone-700 hover:text-stone-900 hover:bg-stone-50 text-xs font-semibold transition"
           >
-            <Store className="w-3.5 h-3.5 text-orange-600" />
-            <span>For sellers</span>
+            <Store className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-orange-600" aria-hidden="true" />
+            <span className="hidden sm:inline">For sellers</span>
           </Link>
         </div>
       </div>

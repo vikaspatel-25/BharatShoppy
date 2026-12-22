@@ -128,6 +128,7 @@ const PUBLIC_TITLES = {
   "/services": "Services | BharatShopy",
   "/terms": "Terms & Services | BharatShopy",
   "/search": "Search | BharatShopy",
+  "/sell": "Sell on BharatShopy | BharatShopy",
 };
 
 /**

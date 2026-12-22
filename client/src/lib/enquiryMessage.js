@@ -1,3 +1,5 @@
+const SERVICE_ONLY_UNITS = ["hour", "service", "visit", "consultation", "job"];
+
 export function buildEnquiryMessage(store, cart, userNote = "") {
   if (!store || !cart || cart.length === 0) return "";
 
@@ -46,7 +48,9 @@ export function buildEnquiryMessage(store, cart, userNote = "") {
     const minPrice = p.price?.min || p.price || 0;
     const itemType = getItemListingType(p);
     const fallbackUnit = itemType === "service" ? "service" : store.entityType === "farmer" ? "kg" : "piece";
-    const unit = p.price?.unit || p.unit || fallbackUnit;
+    const savedUnit = p.price?.unit || p.unit || fallbackUnit;
+    // A product saved with a service-only unit ("per hour") uses the product fallback instead.
+    const unit = p?.listingType === "product" && SERVICE_ONLY_UNITS.includes(String(savedUnit).toLowerCase()) ? fallbackUnit : savedUnit;
     const subtotal = (typeof minPrice === "number" ? minPrice : 0) * qty;
     totalEst += subtotal;
     totalUnits += qty;
@@ -85,4 +89,29 @@ export function buildEnquiryMessage(store, cart, userNote = "") {
   lines.push("⚡ Sent directly via BharatShopy Storefront");
 
   return lines.filter((line) => line !== null && line !== undefined).join("\n");
+}
+
+/**
+ * The message for the "Enquire on WhatsApp" button on one item's page.
+ * Says "service" for a service, and includes the item's link so the seller can open it.
+ * `priceText` is the price as the page shows it; `pageUrl` is the item's address.
+ */
+export function buildSingleEnquiryMessage(store, product, { priceText = "", pageUrl = "" } = {}) {
+  if (!store || !product) return "";
+  const isService =
+    product.listingType === "service" ||
+    (product.listingType !== "product" && store.entityType === "service_provider");
+  const noun = isService ? "service" : "product";
+  const lines = [
+    `Hello ${store.storeName}, I found this ${noun} on BharatShopy.`,
+    "",
+    `${isService ? "Service" : "Product"}: ${product.productName}`,
+    priceText ? `Price: ${priceText}` : "",
+    pageUrl ? `Link: ${pageUrl}` : "",
+    "",
+    isService
+      ? "I'm interested in this service. Please share availability and details."
+      : "I'm interested in this product. Please share availability and details.",
+  ];
+  return lines.filter((line, i) => line !== "" || (i > 0 && lines[i - 1] !== "")).join("\n").trim();
 }

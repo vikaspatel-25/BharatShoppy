@@ -132,6 +132,7 @@ Statuses: `TODO`, `IN PROGRESS`, `IN REVIEW`, `CHANGES REQUESTED`, `DONE`, `BLOC
 | P9 | P3 | Sign-in and application pages on the shared layout | P5 | IN REVIEW | Batch 9 |
 | P8 | P2 | Plans in the database and the plan editor | P7 | IN REVIEW | Batch 10 |
 | AUD1 | P1 | Site audit fixes (2026-12-22) | none | IN REVIEW | Owner-authorised, Claude implemented. Branch `fix/AUD1-site-audit-fixes` |
+| GRW1 | P2 | Help shoppers enquire and sellers join (2026-12-22) | AUD1 | IN REVIEW | Owner-authorised, Claude implemented. Branch `fix/GRW1-client-growth` |
 | D1 | P1 | Deploy client and server as one Vercel project | none | IN REVIEW | Owner-authorised, Claude implemented. Needs `MONGO_URI` on `bharatshopy` |
 | T0 | P0 | Commit uncommitted work as a baseline | none | DONE | Batch 1 |
 | C3 | P0 | Guard seeding and auto-seeding | T0 | DONE | Batch 1 |

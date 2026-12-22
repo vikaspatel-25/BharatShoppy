@@ -11,12 +11,18 @@ import {
   ShoppingBag,
   Plus,
   Minus,
+  Share2,
+  ArrowRight,
 } from "lucide-react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 
+import ProductCard from "@/components/productCard";
 import StoreCartDrawer from "@/components/store/storeCartDrawer";
 import { useStoreCart } from "@/hooks/useStoreCart";
 import { getProductPage } from "@/services/productPageService";
+import { getStorePage } from "@/services/storePageService";
+import { buildSingleEnquiryMessage } from "@/lib/enquiryMessage";
+import { pickMoreFromStore, shareOrCopyLink } from "@/lib/shareLink";
 import { getProductFallbackImage } from "@/lib/imageFallback";
 import { getPriceInfo, getPriceText as formatPriceText } from "@/lib/priceDisplay";
 import { attributeLabel } from "@/lib/vendorItems";
@@ -58,8 +64,37 @@ function Product() {
   const [selectedImage, setSelectedImage] = useState(0);
   const [imageErrors, setImageErrors] = useState({});
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+  const [moreFromStore, setMoreFromStore] = useState([]);
+  const [shareStatus, setShareStatus] = useState("");
 
   const storeId = product?.store?._id || product?.storeId;
+
+  // Other items from the same store. The store route applies the public visibility rules,
+  // so hidden, inactive and expired-store items never appear here.
+  useEffect(() => {
+    if (!storeId || !product?._id) return undefined;
+    let cancelled = false;
+    getStorePage(storeId, 1)
+      .then((data) => {
+        if (!cancelled) setMoreFromStore(pickMoreFromStore(data?.products, product._id));
+      })
+      .catch(() => {
+        if (!cancelled) setMoreFromStore([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [storeId, product?._id]);
+
+  async function shareProduct() {
+    const result = await shareOrCopyLink({
+      title: product.productName,
+      text: `${product.productName} at ${product.store?.storeName || "a local store"} on BharatShopy`,
+      url: window.location.href,
+    });
+    setShareStatus(result === "copied" ? "Link copied" : result === "failed" ? "Couldn't share. Copy the address bar link." : "");
+    if (result === "copied" || result === "failed") setTimeout(() => setShareStatus(""), 3000);
+  }
   const {
     cart,
     addToCart,
@@ -100,6 +135,8 @@ function Product() {
     }
 
     loadProduct();
+    // Opening another item from "More from this store" starts at the top, not at the bottom of the last one
+    if (typeof window !== "undefined") window.scrollTo(0, 0);
   }, [productId]);
 
   function handleImageError(index) {
@@ -124,14 +161,10 @@ function Product() {
         ""
       );
 
-    const message = `Hello, I found this product on BharatShopy.
-
-Product: ${product.productName}
-Price: ${getPriceText()}
-Store: ${product.store.storeName}
-Product ID: ${product._id}
-
-I am interested in this product. Please share availability and further details.`;
+    const message = buildSingleEnquiryMessage(product.store, product, {
+      priceText: getPriceText(),
+      pageUrl: window.location.href,
+    });
 
     const whatsappUrl =
       `https://wa.me/${whatsappNumber}` +
@@ -490,6 +523,21 @@ I am interested in this product. Please share availability and further details.`
                 )}
               </div>
 
+              {/* Share: the way a local item travels is a link forwarded on WhatsApp */}
+              <div className="mt-3 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={shareProduct}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                >
+                  <Share2 className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                  Share
+                </button>
+                <span role="status" aria-live="polite" className="text-xs text-slate-500">
+                  {shareStatus}
+                </span>
+              </div>
+
               {/* Attributes */}
               {attributeEntries.length > 0 && (
                 <div className="mt-8 border-t border-slate-200 pt-6">
@@ -730,6 +778,29 @@ I am interested in this product. Please share availability and further details.`
               {product.store.address.pincode ? ` ${product.store.address.pincode}` : ""}
             </p>
 
+          </section>
+        )}
+
+        {/* More from this store */}
+        {moreFromStore.length > 0 && (
+          <section aria-labelledby="more-from-store" className="mt-8">
+            <div className="flex items-end justify-between gap-3">
+              <h2 id="more-from-store" className="text-base font-semibold text-[#0f2747]">
+                More from {product.store.storeName}
+              </h2>
+              <button
+                type="button"
+                onClick={openStore}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-semibold text-blue-700 hover:underline"
+              >
+                See all <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 md:grid-cols-4">
+              {moreFromStore.map((item) => (
+                <ProductCard key={item._id} product={{ ...item, store: item.store || product.store }} />
+              ))}
+            </div>
           </section>
         )}
 
