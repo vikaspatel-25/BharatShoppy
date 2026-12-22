@@ -4,7 +4,7 @@ import {
   getTenantSubdomain,
   getTenantStoreUrl,
 } from "../src/lib/domainUtils.js";
-import { getEntityConfig } from "../src/lib/entityTypes.js";
+import { getEntityConfig, getStoreEntityConfigs } from "../src/lib/entityTypes.js";
 
 describe("Multi-Tenant Domain & Subdomain Routing Tests", () => {
   it("extracts subdomain from production wildcard hostnames", () => {
@@ -107,7 +107,7 @@ describe("Entity Types & Metadata Config Tests", () => {
   it("returns appropriate badge and attributes for service provider entity type", () => {
     const config = getEntityConfig("service_provider");
     assert.equal(config.id, "service_provider");
-    assert.equal(config.badgeLabel, "Specialist");
+    assert.equal(config.badgeLabel, "Services");
     assert.equal(config.defaultUnit, "service");
   });
 
@@ -121,6 +121,13 @@ describe("Entity Types & Metadata Config Tests", () => {
   it("infers farmer entity from organic or farm categories", () => {
     const config = getEntityConfig("Groceries & Organics");
     assert.equal(config.id, "farmer");
+  });
+
+  it("AUD1: a store gets one badge per kind of seller it is", () => {
+    const ids = (store) => getStoreEntityConfigs(store).map((c) => c.badgeLabel);
+    assert.deepEqual(ids({ sellerTypes: ["shopkeeper", "service_provider"], entityType: "service_provider" }), ["Local Store", "Services"]);
+    assert.deepEqual(ids({ sellerTypes: [], entityType: "farmer" }), ["Direct from Farm"]);
+    assert.deepEqual(ids({ sellerTypes: ["farmer", "farmer"] }), ["Direct from Farm"]);
   });
 
   it("infers service provider from repair or services categories", () => {

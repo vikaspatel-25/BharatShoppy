@@ -54,8 +54,10 @@ export default function VendorPlan() {
   const photoLimit = Number(store?.limits?.maxImagesPerProduct) || 5;
   const removal = store?.removalStatus === "pending_deletion";
 
-  // Until the vendor picks one, the current plan is selected, so "renew" is one click
-  const selectedId = selected || plans?.find((p) => p.planId === sub?.plan)?.planId || "";
+  // Until the vendor picks one, the current plan is selected, so "renew" is one click.
+  // The free plan is given once on approval, so it is never selectable.
+  const isFree = (plan) => Number(plan?.discountedPrice) === 0;
+  const selectedId = selected || plans?.find((p) => p.planId === sub?.plan && !isFree(p))?.planId || "";
   const chosen = plans?.find((p) => p.planId === selectedId) || null;
 
   const submit = async (e) => {
@@ -165,10 +167,11 @@ export default function VendorPlan() {
                     <div className="grid gap-4 md:grid-cols-3">
                       {plans.map((plan) => {
                         const current = plan.planId === sub?.plan;
+                        const free = isFree(plan);
                         return (
                           <label
                             key={plan.planId}
-                            className="relative flex cursor-pointer flex-col rounded-lg border-2 border-stone-200 p-5 hover:border-stone-300 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ocean-500"
+                            className={`relative flex flex-col rounded-lg border-2 ${free ? "cursor-not-allowed opacity-70" : "cursor-pointer"} border-stone-200 p-5 hover:border-stone-300 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ocean-500`}
                           >
                             <input
                               type="radio"
@@ -176,7 +179,7 @@ export default function VendorPlan() {
                               value={plan.planId}
                               checked={selectedId === plan.planId}
                               onChange={() => setSelected(plan.planId)}
-                              disabled={Boolean(pending)}
+                              disabled={Boolean(pending) || free}
                               className="sr-only"
                             />
                             <span className="flex items-start justify-between gap-2">
@@ -190,6 +193,7 @@ export default function VendorPlan() {
                                 <span className="text-sm text-stone-400 line-through">{formatRupees(plan.originalPrice)}</span>
                               )}
                             </span>
+                            {free && <span className="mt-2 text-sm text-stone-500">Given once, when your store is approved.</span>}
                             <ul className="mt-4 space-y-2 text-sm text-stone-700">
                               {planFeatureLines(plan).map((line) => (
                                 <li key={line} className="flex items-start gap-2">

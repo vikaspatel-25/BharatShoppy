@@ -31,7 +31,7 @@ export const ENTITY_TYPES = {
   service_provider: {
     id: "service_provider",
     label: "Independent Specialist",
-    badgeLabel: "Specialist",
+    badgeLabel: "Services",
     iconName: "Wrench",
     badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
     description: "Independent artisan, tailor, electrician, or technician providing services & bookings.",
@@ -40,6 +40,18 @@ export const ENTITY_TYPES = {
     enquiryPrefix: "🛠️ Service Consultation Enquiry",
   },
 };
+
+/**
+ * The configs for every kind of seller a store is, in order and without repeats:
+ * store.sellerTypes when set (a store can sell products and services), else its entityType.
+ */
+export function getStoreEntityConfigs(store) {
+  const types = Array.isArray(store?.sellerTypes) && store.sellerTypes.length > 0
+    ? store.sellerTypes
+    : [store?.entityType || store?.storeCategory];
+  const seen = new Set();
+  return types.map(getEntityConfig).filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)));
+}
 
 export function getEntityConfig(entityType) {
   const normalized = (entityType || "").toLowerCase().trim();

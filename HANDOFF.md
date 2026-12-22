@@ -42,8 +42,11 @@ Phase `PANELS`. Read "Panel rebuild" in `CLAUDE.md` first, then the task prompts
 - Verified (commands and results): `cd server && npm test` 349/349 passed (new: `listingDeleteHold.test.js`, apply phone, seller types, plan claims). `cd client && npm test` 106/106 passed (new: `priceDisplay.test.js`, store link). `npx oxlint` 0 errors, 23 warnings (all existing kinds). `npm run build` passed. Browser re-run on the real backend: every public page, all admin pages and all vendor pages load with no console errors or failed requests, at 1366px and 390px; plan API returns the cleaned lines.
 - Not verified: actually deleting, cancelling or purging a listing against Atlas (memory DB tests only; no production data was changed); real Cloudinary photo deletion; saving the multi-select store profile against Atlas; keyboard and screen-reader use; the phone drawer.
 - Risks or questions:
-  - Data, not code: SEVACOP's listing is a product priced "per hour" and the store's badges read "Specialist" and "Retail & General". The vendor can fix both in the portal.
-  - The Starter Trial plan can still be requested again from `/vendor/plan`; the admin decides. Say if a free plan should be requestable only once.
+  - Follow-up (owner: implement rather than leave to the vendor):
+    - **Free plan once only:** a request for a free plan (price 0) returns 400 "given once, when your store is approved"; `/vendor/plan` shows it as not selectable. `isFreePlan` in `planService.js`.
+    - **Store badges:** one badge per seller type (`getStoreEntityConfigs`), on the store page and store cards; the service badge reads "Services" instead of "Specialist". "Retail & General" is the store category the vendor chose and is left as is.
+    - **Service units on products:** a product can't be priced per hour, service, visit, consultation or job ("day" is allowed, for rentals). Server 400 on add and on a price update; the item form hides those units for products and shows a field error, so SEVACOP must pick a unit on its next edit. Older items with no listing type are left alone, and in a service store they load as services. Live data was not changed.
+    - Verified: server 354/354, client 109/109, oxlint 0 errors (23 warnings), build passed. New: `serviceUnitOnProduct.test.js`, free-plan test, badge and unit tests. Not verified in a browser.
   - Once Q9 is fixed, set `VITE_STORE_SUBDOMAINS_LIVE=true` and redeploy.
 - New problems found: none beyond the above.
 

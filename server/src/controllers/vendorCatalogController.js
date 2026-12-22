@@ -1,4 +1,13 @@
 import mongoose from "mongoose";
+
+// Units that only make sense for a service. A product priced "per hour" reads as a mistake.
+const SERVICE_ONLY_UNITS = ["hour", "service", "visit", "consultation", "job"];
+function serviceUnitOnProductMessage(listingType, unit) {
+  const u = String(unit || "").toLowerCase();
+  return listingType !== "service" && SERVICE_ONLY_UNITS.includes(u)
+    ? `A product can't be priced per ${u}. Choose what the price is per.`
+    : null;
+}
 import { createAdminNotification } from "../services/notificationService.js";
 import { checkProductUploadQuota } from "../services/quotaService.js";
 import {
@@ -272,6 +281,9 @@ export async function addVendorProduct(req, res) {
       return res.status(400).json({ message: "Maximum price must be at or above minimum price." });
     }
 
+    const createUnitError = serviceUnitOnProductMessage(listingType, priceUnit);
+    if (createUnitError) return res.status(400).json({ message: createUnitError });
+
     // 3. Validate string fields to prevent .trim() crashes on non-strings
     if (brand !== undefined && brand !== null && typeof brand !== "string") {
       return res.status(400).json({ message: "Brand must be a string." });
@@ -469,6 +481,11 @@ export async function updateVendorProduct(req, res) {
       if (maxPrice < minPrice) {
         return res.status(400).json({ message: "Maximum price must be at or above minimum price." });
       }
+
+      const nextListingType = updates.listingType !== undefined ? updates.listingType : existing.listingType;
+      // Older items saved without a listing type are left alone.
+      const updateUnitError = nextListingType ? serviceUnitOnProductMessage(nextListingType, priceUnit) : null;
+      if (updateUnitError) return res.status(400).json({ message: updateUnitError });
 
       updates.price = {
         min: minPrice,

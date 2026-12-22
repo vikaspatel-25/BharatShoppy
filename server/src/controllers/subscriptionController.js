@@ -3,7 +3,7 @@ import { resolveStoreByIdentifier } from "../middleware/authMiddleware.js";
 import { findVendorByStoreId } from "./vendorAuthController.js";
 import { getInMemoryStoreForRemoval } from "./adminVendorRemovalController.js";
 import { getSubscriptionState } from "../services/subscriptionStatus.js";
-import { findPlan, findRequestablePlan, listPlans } from "../services/planService.js";
+import { findPlan, findRequestablePlan, isFreePlan, listPlans } from "../services/planService.js";
 import { logAdminAction } from "../services/auditLogService.js";
 import { createAdminNotification } from "../services/notificationService.js";
 import {
@@ -153,6 +153,13 @@ export async function submitSubscriptionRequest(req, res) {
       const exists = await findPlan(planId);
       return res.status(400).json({
         message: exists ? `${exists.name} isn't available for new requests.` : `Unknown subscription plan '${planId}'`,
+      });
+    }
+
+    // The free plan is given once, when the store is approved. It can't be requested again.
+    if (isFreePlan(selectedPlan)) {
+      return res.status(400).json({
+        message: `${selectedPlan.name} is given once, when your store is approved. Choose a paid plan.`,
       });
     }
 

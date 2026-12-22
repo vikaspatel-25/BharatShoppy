@@ -25,7 +25,7 @@ import StoreQrModal from "@/components/store/storeQrModal";
 import { useStoreCart } from "@/hooks/useStoreCart";
 import { getStorePage } from "@/services/storePageService";
 import { searchStoreProducts } from "@/services/storeProductSearchService";
-import { getEntityConfig } from "@/lib/entityTypes";
+import { getStoreEntityConfigs } from "@/lib/entityTypes";
 import {
   isIsolatedTenantMode,
   getTenantSubdomain,
@@ -388,7 +388,7 @@ function Store({ isolated = false, tenantSubdomain = null }) {
     );
   }
 
-  const entityConfig = getEntityConfig(store.entityType);
+  const entityConfigs = getStoreEntityConfigs(store);
   const galleryImages =
     store.images?.length > 0 ? store.images : [store.logo].filter(Boolean);
 
@@ -407,11 +407,14 @@ function Store({ isolated = false, tenantSubdomain = null }) {
                 <span className="truncate font-bold text-slate-900 text-sm">
                   {store.storeName}
                 </span>
-                <span
-                  className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${entityConfig.badgeClass}`}
-                >
-                  {entityConfig.badgeLabel}
-                </span>
+                {entityConfigs.map((c) => (
+                  <span
+                    key={c.id}
+                    className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${c.badgeClass}`}
+                  >
+                    {c.badgeLabel}
+                  </span>
+                ))}
               </div>
             ) : (
               <>
@@ -531,11 +534,14 @@ function Store({ isolated = false, tenantSubdomain = null }) {
                   </div>
 
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold border ${entityConfig.badgeClass}`}
-                    >
-                      {entityConfig.badgeLabel}
-                    </span>
+                    {entityConfigs.map((c) => (
+                      <span
+                        key={c.id}
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold border ${c.badgeClass}`}
+                      >
+                        {c.badgeLabel}
+                      </span>
+                    ))}
 
                     {store.storeCategory && (
                       <span className="rounded-md bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 border border-blue-100">

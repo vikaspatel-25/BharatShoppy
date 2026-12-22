@@ -75,6 +75,18 @@ describe("P6: item form", () => {
     assert.deepEqual(validateProductForm({ ...base, productName: "x", price: "100", mrp: "150" }), {});
   });
 
+  it("AUD1: flags a product priced in a service-only unit, but not a service", () => {
+    const base = { ...productToForm(null, "shopkeeper"), productName: "Camera", price: "3000" };
+    assert.match(validateProductForm({ ...base, unit: "hour" }).unit, /priced per hour/);
+    assert.equal(validateProductForm({ ...base, unit: "day" }).unit, undefined);
+    assert.equal(validateProductForm({ ...base, listingType: "service", unit: "hour" }).unit, undefined);
+  });
+
+  it("AUD1: an older item with no listing type in a service store loads as a service", () => {
+    assert.equal(productToForm({ productName: "Repair", price: 300, unit: "visit" }, "service_provider").listingType, "service");
+    assert.equal(productToForm({ productName: "Saree", price: 300 }, "shopkeeper").listingType, "product");
+  });
+
   it("moves a photo to the cover and removes one, keeping imageAssets in step", () => {
     const form = {
       images: ["a", "b", "c"],

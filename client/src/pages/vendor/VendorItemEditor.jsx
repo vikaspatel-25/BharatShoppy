@@ -16,6 +16,7 @@ import {
   DEFAULT_UNITS,
   ITEM_DETAIL_FIELDS,
   UNIT_PRESETS,
+  isServiceUnitOnProduct,
   buildProductPayload,
   countActiveItems,
   discountPercent,
@@ -31,7 +32,7 @@ import {
   validateProductForm,
 } from "@/lib/vendorItems";
 
-const FIELD_ORDER = ["images", "productName", "price", "mrp"];
+const FIELD_ORDER = ["images", "productName", "price", "mrp", "unit"];
 
 export default function VendorItemEditor() {
   const { productId } = useParams();
@@ -411,19 +412,27 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
               />
             </Field>
           </div>
-          <fieldset>
+          <fieldset id="unit" tabIndex={-1} aria-invalid={Boolean(errors.unit)} aria-describedby={errors.unit ? "unit-error" : undefined}>
             <legend className="field-label">Price is per</legend>
             <div className="flex flex-wrap gap-2">
-              {[...new Set([...units, form.unit])].filter(Boolean).map((u) => (
+              {[...new Set([...units, form.unit])].filter((u) => u && !isServiceUnitOnProduct(form.listingType, u)).map((u) => (
                 <label
                   key={u}
                   className="cursor-pointer rounded-lg border border-stone-300 px-3.5 py-2 text-sm font-medium capitalize text-stone-700 has-[:checked]:border-stone-900 has-[:checked]:bg-stone-900 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ocean-500"
                 >
-                  <input type="radio" name="unit" value={u} checked={form.unit === u} onChange={() => set({ unit: u })} className="sr-only" />
+                  <input type="radio" name="unit" value={u} checked={form.unit === u} onChange={() => {
+                    set({ unit: u });
+                    clearError("unit");
+                  }} className="sr-only" />
                   {u}
                 </label>
               ))}
             </div>
+            {errors.unit && (
+              <p id="unit-error" className="field-error">
+                {errors.unit}
+              </p>
+            )}
           </fieldset>
         </FormSection>
 

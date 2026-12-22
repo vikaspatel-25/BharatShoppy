@@ -84,6 +84,20 @@ describe("Subscription Approval & Lifecycle Logic Tests (H6)", () => {
       assert.match(data.message, /unknown subscription plan/i);
     });
 
+    it("AUD1: refuses a request for the free plan, which is given once on approval", async () => {
+      const res = await fetch(`${baseUrl}/api/vendor/store/store_farmer_01/subscription-request`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `vendor_session=${vendorToken}`,
+        },
+        body: JSON.stringify({ planId: "starter_free" }),
+      });
+      assert.equal(res.status, 400);
+      const data = await res.json();
+      assert.match(data.message, /given once/i);
+    });
+
     it("prevents duplicate pending requests for the same store with 409", async () => {
       // 1. First valid request
       const res1 = await fetch(`${baseUrl}/api/vendor/store/store_farmer_01/subscription-request`, {

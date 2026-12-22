@@ -84,6 +84,11 @@ export async function findPlan(planId) {
   return plans.find((p) => p.planId === planId) || null;
 }
 
+/** The free plan: given once when a store is approved, never requested. */
+export function isFreePlan(plan) {
+  return Boolean(plan) && Number(plan.discountedPrice) === 0;
+}
+
 /** A plan a vendor may request now: it exists and is switched on. */
 export async function findRequestablePlan(planId) {
   const plan = await findPlan(planId);

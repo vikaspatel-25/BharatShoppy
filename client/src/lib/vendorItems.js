@@ -12,6 +12,14 @@ export const UNIT_PRESETS = {
   service_provider: ["hour", "service", "visit", "consultation", "day", "job"],
 };
 
+/** Units that only make sense for a service. A product priced "per hour" reads as a mistake. */
+export const SERVICE_ONLY_UNITS = ["hour", "service", "visit", "consultation", "job"];
+
+/** True when a product (not a service) is priced in a service-only unit. */
+export function isServiceUnitOnProduct(listingType, unit) {
+  return listingType !== "service" && SERVICE_ONLY_UNITS.includes(String(unit || "").toLowerCase());
+}
+
 export const DEFAULT_UNITS = { shopkeeper: "piece", farmer: "kg", service_provider: "service" };
 
 export const CATEGORY_PRESETS = PRODUCT_CATEGORIES;
@@ -162,7 +170,8 @@ export function productToForm(product, entityType) {
   const min = priceObj ? priceObj.min : product.price;
   const max = priceObj ? priceObj.max : product.mrp;
   return {
-    listingType: product.listingType === "service" ? "service" : "product",
+    // Older items have no listing type: a service store's items are services.
+    listingType: product.listingType ? (product.listingType === "service" ? "service" : "product") : t === "service_provider" ? "service" : "product",
     productName: product.productName || "",
     brand: product.brand || "",
     category: product.category || defaultCategory(t),
@@ -194,6 +203,9 @@ export function validateProductForm(form) {
     const mrp = Number(form.mrp);
     if (!Number.isFinite(mrp) || mrp <= 0) errors.mrp = "Enter an MRP above 0, or leave it empty.";
     else if (!errors.price && mrp < price) errors.mrp = "The MRP can't be lower than the selling price.";
+  }
+  if (isServiceUnitOnProduct(form.listingType, form.unit)) {
+    errors.unit = `A product can't be priced per ${form.unit}. Choose what the price is per.`;
   }
   return errors;
 }
@@ -396,6 +408,7 @@ export function productErrorField(message) {
   const m = String(message || "").toLowerCase();
   if (m.includes("product name")) return "productName";
   if (m.includes("maximum price")) return "mrp";
+  if (m.includes("priced per")) return "unit";
   if (m.includes("price")) return "price";
   if (m.includes("image") || m.includes("photo")) return "images";
   return null;

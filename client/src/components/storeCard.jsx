@@ -1,7 +1,7 @@
 import { MapPin } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getEntityConfig } from "@/lib/entityTypes";
+import { getStoreEntityConfigs } from "@/lib/entityTypes";
 
 function StoreCard({ store }) {
   const navigate = useNavigate();
@@ -16,7 +16,7 @@ function StoreCard({ store }) {
     entityType,
   } = store;
 
-  const entityConfig = getEntityConfig(entityType || storeCategory);
+  const entityConfigs = getStoreEntityConfigs({ sellerTypes: store.sellerTypes, entityType: entityType || storeCategory });
   const [imageError, setImageError] = useState(false);
 
   function handleClick() {
@@ -50,11 +50,14 @@ function StoreCard({ store }) {
       <div className="relative flex flex-1 flex-col p-2.5 sm:p-3.5">
         {/* Badges Ribbon */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span
-            className={`w-fit rounded-md px-1.5 py-0.5 sm:px-2 sm:py-0.5 text-[9px] sm:text-[10px] font-semibold border ${entityConfig.badgeClass}`}
-          >
-            {entityConfig.badgeLabel}
-          </span>
+          {entityConfigs.map((c) => (
+            <span
+              key={c.id}
+              className={`w-fit rounded-md px-1.5 py-0.5 sm:px-2 sm:py-0.5 text-[9px] sm:text-[10px] font-semibold border ${c.badgeClass}`}
+            >
+              {c.badgeLabel}
+            </span>
+          ))}
           {storeCategory && (
             <span className="w-fit rounded-md bg-stone-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] text-stone-600">
               {storeCategory}
