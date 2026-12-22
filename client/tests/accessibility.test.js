@@ -21,11 +21,12 @@ describe("L1: Accessibility verification tests", () => {
 
   const read = (...parts) => fs.readFileSync(path.join(clientRoot, "src", ...parts), "utf-8");
 
-  it("store profile uses real radio inputs for the entity type, inside a labelled group", () => {
+  it("store profile uses real checkbox inputs for what the store sells, inside a labelled group", () => {
+    // Multi-select since AUD1 (a store can sell products and services), so checkboxes, not radios
     const content = read("pages", "vendor", "VendorStore.jsx");
-    assert.ok(content.includes('type="radio"'), "Entity picker must use real radio inputs");
-    assert.ok(content.includes('name="entityType"'), "Entity radios must share one name");
-    assert.ok(content.includes("<fieldset") && content.includes("<legend"), "Entity radios must sit in a fieldset with a legend");
+    assert.ok(content.includes('type="checkbox"'), "Seller type picker must use real checkbox inputs");
+    assert.ok(content.includes('name="sellerTypes"'), "Seller type checkboxes must share one name");
+    assert.ok(content.includes("<fieldset") && content.includes("<legend"), "Seller type checkboxes must sit in a fieldset with a legend");
     assert.ok(content.includes("aria-invalid="), "Fields with errors must set aria-invalid");
   });
 

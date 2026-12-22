@@ -1,5 +1,5 @@
 import { useNavigate, Link } from "react-router-dom";
-import { Store, ShieldCheck, Wrench } from "lucide-react";
+import { Store, Wrench } from "lucide-react";
 import LocationSelector from "./locationSelector";
 import GlobalSearch from "./globalSearch";
 
@@ -35,12 +35,11 @@ function Header() {
         {/* Location */}
         <LocationSelector />
 
-        {/* Quick Nav: Services, Vendor & Admin Desk */}
+        {/* Quick Nav: Services and the seller sign-in. The admin panel is not linked from the public site. */}
         <div className="flex items-center gap-1.5 shrink-0 sm:pl-1 sm:border-l sm:border-slate-200">
           <Link
             to="/services"
             className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-stone-200 text-stone-700 hover:text-stone-900 hover:bg-stone-50 text-xs font-semibold transition"
-            title="Browse Home & Business Services"
           >
             <Wrench className="w-3.5 h-3.5 text-orange-600" />
             <span>Services</span>
@@ -48,18 +47,9 @@ function Header() {
           <Link
             to="/vendor"
             className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 text-stone-700 hover:text-stone-900 hover:bg-stone-50 text-xs font-semibold transition"
-            title="Upload Products & Vendor Dashboard"
           >
             <Store className="w-3.5 h-3.5 text-orange-600" />
-            <span>Vendor Desk</span>
-          </Link>
-          <Link
-            to="/admin"
-            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-stone-200 text-stone-600 hover:text-stone-900 hover:bg-stone-50 text-xs font-medium transition"
-            title="Admin & Subscription Desk"
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-stone-500" />
-            <span>Admin</span>
+            <span>For sellers</span>
           </Link>
         </div>
       </div>

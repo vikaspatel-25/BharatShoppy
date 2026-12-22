@@ -64,7 +64,7 @@ export default function AdminPlanRequests() {
 
   return (
     <>
-      <PageHeader title="Plan requests" description="Vendors ask for a plan here, then pay the team directly. Activate a request once payment is confirmed." />
+      <PageHeader title="Plan requests" description="Activate a request once the vendor's payment is confirmed." />
       {notice && (
         <Notice tone={notice.tone} icon={notice.tone === "success" ? CheckCircle2 : undefined} className="mb-4" onDismiss={() => setNotice(null)}>
           {notice.message}

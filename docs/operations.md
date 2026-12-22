@@ -36,6 +36,7 @@ The vendor removal protocol enforces a mandatory 7-day hold window before perman
 - **Authentication:** Vercel Cron automatically passes `Authorization: Bearer <CRON_SECRET>` upon invocation.
 - **Required Secret:** The owner must generate a high-entropy secret string and configure `CRON_SECRET` in the Vercel Project Environment Variables before deployment.
 - **Fail-Safe Execution:** If media deletion from Cloudinary fails or returns no result, the vendor and store records are preserved in the database to be safely retried during the subsequent cron execution.
+- **Admin-deleted listings (AUD1):** the same cron also permanently deletes items an admin deleted more than 7 days ago (`products.adminDeletion.deleteAfter`), with their Cloudinary photos. An item whose photos fail to delete is kept for the next run. During the 7 days the item is hidden and the admin can cancel from `/admin/listings` ("Being deleted" tab).
 
 ## Admin audit log and notifications
 
@@ -60,6 +61,7 @@ The client and the API deploy together as one Vercel project, `bharatshopy`, bui
 
 - **Root `vercel.json`:** installs `server/` and `client/`, builds the client into `client/dist` (served from Vercel's CDN), sends `/api/*` to the Express function in `api/index.js`, sends every other path to `index.html`, and holds the cron.
 - **`api/index.js`:** exports `server/src/index.js`. The API routes themselves live in `server/src` as before.
-- **Environment variables:** all server variables (`MONGO_URI`, `AUTH_SECRET`, `CRON_SECRET`, `CLIENT_URL`, and the Gmail and Cloudinary ones once they exist) are set on this one project. The client needs none.
+- **Environment variables:** all server variables (`MONGO_URI`, `AUTH_SECRET`, `CRON_SECRET`, `CLIENT_URL`, and the Gmail and Cloudinary ones once they exist) are set on this one project. The client needs one optional variable, `VITE_STORE_SUBDOMAINS_LIVE`.
+- **`VITE_STORE_SUBDOMAINS_LIVE`:** leave unset until `https://anystore.bharatshopy.com` opens securely (`Q9`). While unset, the store links, copy buttons and QR codes vendors share use `https://www.bharatshopy.com/shop/<slug>`. Set it to `true` on the `bharatshopy` project and redeploy to switch them to the store subdomains.
 - **Local development is unchanged:** `cd server && npm run dev` and `cd client && npm run dev`, with Vite proxying `/api` to port 7002.
 - Until 2026-11-15 the API was a separate project, `bharat-shoppy-server`, which the client reached through a rewrite. That project was deleted after the move.

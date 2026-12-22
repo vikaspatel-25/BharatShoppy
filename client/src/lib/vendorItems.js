@@ -30,12 +30,24 @@ export const ITEM_DETAIL_FIELDS = {
     { key: "serviceArea", label: "Service area", placeholder: "For example, within 15 km" },
     { key: "inclusions", label: "What's included", placeholder: "For example, fabric, one trial fitting, lining", wide: true },
   ],
+  // The keys are kept from the first, clothing-only version so saved items keep their details.
   shopkeeper: [
-    { key: "fabric", label: "Fabric or material", placeholder: "For example, cotton silk" },
-    { key: "sizes", label: "Sizes available", placeholder: "For example, S, M, L, XL" },
-    { key: "care", label: "Care instructions", placeholder: "For example, hand wash or dry clean", wide: true },
+    { key: "fabric", label: "Material", placeholder: "For example, cotton silk, or steel body" },
+    { key: "sizes", label: "Sizes or models", placeholder: "For example, S, M, L, or 2MP and 4MP" },
+    { key: "care", label: "Warranty or care", placeholder: "For example, 1-year warranty, or hand wash only", wide: true },
   ],
 };
+
+const ATTRIBUTE_LABELS = Object.fromEntries(
+  Object.values(ITEM_DETAIL_FIELDS).flat().map((f) => [f.key, f.label])
+);
+
+/** Customer-facing label for a key under product.attributes, for example "harvestSeason" → "Harvest season or date". */
+export function attributeLabel(key) {
+  if (ATTRIBUTE_LABELS[key]) return ATTRIBUTE_LABELS[key];
+  const words = String(key).replace(/[_-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").trim().toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 /** Store details that depend on the kind of seller. Stored under store.metadata. */
 export const STORE_DETAIL_FIELDS = {
@@ -317,11 +329,21 @@ export function formatRupees(value) {
 const PHONE = /^\+?[0-9]{10,15}$/;
 
 /** Profile form state from a store record. */
+const SELLER_TYPES = ["shopkeeper", "farmer", "service_provider"];
+
+/** The seller types a store offers, as chosen when applying. The first is the main one. */
+export function normaliseSellerTypes(types, fallbackEntityType) {
+  const list = Array.isArray(types) ? [...new Set(types.filter((t) => SELLER_TYPES.includes(t)))] : [];
+  return list.length ? list : [normaliseEntityType(fallbackEntityType)];
+}
+
 export function storeToProfileForm(store) {
+  const sellerTypes = normaliseSellerTypes(store?.sellerTypes, store?.entityType);
   return {
     storeName: store?.storeName || "",
     description: store?.description || "",
-    entityType: normaliseEntityType(store?.entityType),
+    sellerTypes,
+    entityType: sellerTypes[0],
     phone: store?.contact?.phone || "",
     whatsapp: store?.contact?.whatsapp || "",
     area: store?.address?.area || "",
@@ -334,6 +356,7 @@ export function storeToProfileForm(store) {
 /** Field errors for the store profile, using the same rules the server applies. */
 export function validateProfileForm(form) {
   const errors = {};
+  if (Array.isArray(form.sellerTypes) && form.sellerTypes.length === 0) errors.entityType = "Choose at least one.";
   if (!String(form.storeName || "").trim()) errors.storeName = "Enter your store name.";
   const phone = String(form.phone || "").replace(/[\s-]/g, "");
   if (phone && !PHONE.test(phone)) errors.phone = "Enter 10 to 15 digits, with an optional + at the start.";
@@ -347,7 +370,10 @@ export function buildProfilePayload(form) {
   return {
     storeName: String(form.storeName || "").trim(),
     description: String(form.description || "").trim(),
-    entityType: normaliseEntityType(form.entityType),
+    ...(() => {
+      const sellerTypes = normaliseSellerTypes(form.sellerTypes, form.entityType);
+      return { sellerTypes, entityType: sellerTypes[0] };
+    })(),
     contact: { phone: String(form.phone || "").trim(), whatsapp: String(form.whatsapp || "").trim() },
     address: { area: String(form.area || "").trim(), city: String(form.city || "").trim(), state: String(form.state || "").trim() },
     metadata: form.metadata || {},

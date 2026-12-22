@@ -117,6 +117,9 @@ function Store({ isolated = false, tenantSubdomain = null }) {
     null;
 
   const [store, setStore] = useState(null);
+  useEffect(() => {
+    if (store?.storeName) document.title = `${store.storeName} | BharatShopy`;
+  }, [store]);
   const [products, setProducts] = useState([]);
   const [defaultProducts, setDefaultProducts] = useState([]);
 
@@ -602,7 +605,7 @@ function Store({ isolated = false, tenantSubdomain = null }) {
               </div>
 
               {/* Action Buttons Ribbon */}
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0 pt-2 md:pt-0">
+              <div className="flex items-center gap-2 sm:flex-wrap sm:gap-2.5 shrink-0 pt-2 md:pt-0">
                 {store.contact?.whatsapp && (
                   <button
                     type="button"
@@ -618,10 +621,11 @@ function Store({ isolated = false, tenantSubdomain = null }) {
                   <button
                     type="button"
                     onClick={callStore}
-                    className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl bg-[#0f2747] px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-[#16365f] transition-all cursor-pointer"
+                    className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0f2747] px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-[#16365f] transition-all cursor-pointer"
                   >
                     <Phone className="h-3.5 w-3.5" />
-                    <span>Call Shop</span>
+                    <span className="sm:hidden">Call</span>
+                    <span className="hidden sm:inline">Call Shop</span>
                   </button>
                 )}
 
@@ -629,6 +633,7 @@ function Store({ isolated = false, tenantSubdomain = null }) {
                   href={getDirectionsUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="Directions"
                   className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition-colors"
                 >
                   <MapPin className="h-3.5 w-3.5 text-slate-500" />
@@ -639,7 +644,8 @@ function Store({ isolated = false, tenantSubdomain = null }) {
                   type="button"
                   onClick={handleShareStore}
                   className="flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition-colors cursor-pointer"
-                  title="Share Store"
+                  title="Share store"
+                  aria-label="Share store"
                 >
                   {copiedLink ? (
                     <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -653,7 +659,7 @@ function Store({ isolated = false, tenantSubdomain = null }) {
 
           {/* 3. STOREFRONT NAVIGATION TABS */}
           <div className="border-t border-slate-100 bg-slate-50/60 px-5 sm:px-8">
-            <div className="flex gap-6 overflow-x-auto scrollbar-none">
+            <div className="flex gap-4 overflow-x-auto scrollbar-none sm:gap-6">
               <button
                 type="button"
                 onClick={() => setActiveTab("products")}
@@ -663,8 +669,9 @@ function Store({ isolated = false, tenantSubdomain = null }) {
                     : "text-slate-500 hover:text-slate-800"
                 }`}
               >
-                <Package className="h-4 w-4" />
-                <span>Products & Catalog</span>
+                <Package className="hidden h-4 w-4 sm:block" />
+                <span className="sm:hidden">Catalog</span>
+                <span className="hidden sm:inline">Products & Catalog</span>
                 <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700">
                   {defaultProducts.length}
                 </span>
@@ -682,8 +689,9 @@ function Store({ isolated = false, tenantSubdomain = null }) {
                     : "text-slate-500 hover:text-slate-800"
                 }`}
               >
-                <Clock className="h-4 w-4" />
-                <span>Store Timings & Info</span>
+                <Clock className="hidden h-4 w-4 sm:block" />
+                <span className="sm:hidden">Info</span>
+                <span className="hidden sm:inline">Store Timings & Info</span>
                 {activeTab === "about" && (
                   <span className="absolute bottom-0 left-0 h-0.5 w-full bg-[#0f2747] rounded-full" />
                 )}
@@ -699,7 +707,7 @@ function Store({ isolated = false, tenantSubdomain = null }) {
                       : "text-slate-500 hover:text-slate-800"
                   }`}
                 >
-                  <StoreIcon className="h-4 w-4" />
+                  <StoreIcon className="hidden h-4 w-4 sm:block" />
                   <span>Gallery</span>
                   <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700">
                     {galleryImages.length}
@@ -719,8 +727,9 @@ function Store({ isolated = false, tenantSubdomain = null }) {
                     : "text-slate-500 hover:text-slate-800"
                 }`}
               >
-                <MapPin className="h-4 w-4" />
-                <span>Location & Contact</span>
+                <MapPin className="hidden h-4 w-4 sm:block" />
+                <span className="sm:hidden">Contact</span>
+                <span className="hidden sm:inline">Location & Contact</span>
                 {activeTab === "contact" && (
                   <span className="absolute bottom-0 left-0 h-0.5 w-full bg-[#0f2747] rounded-full" />
                 )}
@@ -748,6 +757,7 @@ function Store({ isolated = false, tenantSubdomain = null }) {
                     value={productSearch}
                     onChange={handleProductSearchChange}
                     placeholder={`Search within ${store.storeName}...`}
+                    aria-label={`Search within ${store.storeName}`}
                     className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-base sm:text-sm leading-normal text-slate-800 outline-none placeholder:text-slate-400 [appearance:textfield] [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
                   />
                   {productSearch && (

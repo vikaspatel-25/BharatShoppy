@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Header from "../components/layout/header/header.jsx";
 import { getTenantSubdomain } from "../lib/domainUtils.js";
-import { getPanelTitle, isPanelPath } from "./panelRoutes.js";
+import { getPageTitle, isPanelPath } from "./panelRoutes.js";
 import { LoadingState } from "../components/panel/ui.jsx";
 import { AdminArea, VendorArea } from "../layouts/PanelShells.jsx";
 
@@ -16,6 +16,7 @@ const Search = lazy(() => import("../pages/search.jsx"));
 const VendorLogin = lazy(() => import("../pages/VendorLogin.jsx"));
 const VendorApply = lazy(() => import("../pages/VendorApply.jsx"));
 const AdminLogin = lazy(() => import("../pages/AdminLogin.jsx"));
+const NotFound = lazy(() => import("../pages/NotFound.jsx"));
 
 
 const VendorHome = lazy(() => import("../pages/vendor/VendorHome.jsx"));
@@ -33,11 +34,11 @@ const AdminListings = lazy(() => import("../pages/admin/AdminListings.jsx"));
 const AdminCategories = lazy(() => import("../pages/admin/AdminCategories.jsx"));
 const AdminAuditLog = lazy(() => import("../pages/admin/AdminAuditLog.jsx"));
 
-function TitleUpdater() {
+function TitleUpdater({ tenant = false }) {
   const { pathname } = useLocation();
   useEffect(() => {
-    if (isPanelPath(pathname)) document.title = getPanelTitle(pathname);
-  }, [pathname]);
+    document.title = getPageTitle(pathname, { tenant });
+  }, [pathname, tenant]);
   return null;
 }
 
@@ -69,7 +70,7 @@ function AppRoutes() {
   if (tenantSubdomain) {
     return (
       <Suspense fallback={pageFallback}>
-        <TitleUpdater />
+        <TitleUpdater tenant />
         <Routes>
           <Route path="/" element={<Store isolated={true} tenantSubdomain={tenantSubdomain} />} />
           <Route path="/shop" element={<Store isolated={true} tenantSubdomain={tenantSubdomain} />} />
@@ -113,6 +114,8 @@ function AppRoutes() {
             <Route path="/admin/categories" element={<AdminCategories />} />
             <Route path="/admin/audit-log" element={<AdminAuditLog />} />
           </Route>
+
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
     </>

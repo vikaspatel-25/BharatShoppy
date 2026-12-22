@@ -48,6 +48,12 @@ describe("Multi-Tenant Domain & Subdomain Routing Tests", () => {
     assert.ok(url.includes("vastra-heritage"), "Store URL should contain tenant subdomain");
   });
 
+  it("AUD1: shares the marketplace path link while store subdomains have no certificate", () => {
+    // No VITE_STORE_SUBDOMAINS_LIVE in tests, as in production today
+    const url = getTenantStoreUrl({ _id: "store_1", slug: "vastra", subdomain: "vastra-heritage" });
+    assert.equal(url, "https://www.bharatshopy.com/shop/vastra");
+  });
+
   it("H3: correctly isolates known tenant base domains vs platform hosts", () => {
     // Tenant on base domain
     assert.equal(getTenantSubdomain("vastra.bharatshopy.com"), "vastra");

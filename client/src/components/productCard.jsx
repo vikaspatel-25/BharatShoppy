@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, Minus, Check } from "lucide-react";
 import { getProductFallbackImage } from "@/lib/imageFallback";
+import { getPriceInfo } from "@/lib/priceDisplay";
 
 function ProductCard({
   product,
@@ -25,7 +26,7 @@ function ProductCard({
   const [imageError, setImageError] = useState(false);
 
   const image = images?.[0];
-  const minPrice = `₹${price?.min != null ? price.min.toLocaleString("en-IN") : "0"}`;
+  const priceInfo = getPriceInfo(price);
 
   const attributeEntries = Object.entries(attributes || {}).slice(0, 2);
 
@@ -125,17 +126,22 @@ function ProductCard({
         <div className="mt-auto pt-2.5 sm:pt-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
-              <p className="text-[9px] sm:text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                From
-              </p>
-
               <p className="text-base sm:text-lg font-bold leading-tight tracking-tight text-emerald-800">
-                {minPrice}
+                {priceInfo.price || "Price on request"}
               </p>
 
-              <p className="text-[9px] sm:text-[10px] text-slate-400">
-                per {price?.unit || "piece"}
-              </p>
+              {priceInfo.mrp && (
+                <p className="text-xs text-slate-400">
+                  <s>{priceInfo.mrp}</s>
+                  {priceInfo.discount && <span className="ml-1 font-semibold text-emerald-700">{priceInfo.discount}% off</span>}
+                </p>
+              )}
+
+              {priceInfo.price && (
+                <p className="text-xs text-slate-500">
+                  per {priceInfo.unit || "piece"}
+                </p>
+              )}
             </div>
 
             {showCartAction && (

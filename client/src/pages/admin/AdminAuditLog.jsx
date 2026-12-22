@@ -50,7 +50,7 @@ export default function AdminAuditLog() {
 
   return (
     <>
-      <PageHeader title="Audit log" description="Every change an admin made, newest first. Codes, passwords and tokens are never recorded." />
+      <PageHeader title="Audit log" description="Every change an admin made, newest first." />
       {error && (
         <Notice tone="error" className="mb-4">
           {error}

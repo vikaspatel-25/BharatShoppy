@@ -71,6 +71,7 @@ export async function updateVendorProfile(req, res) {
       contact,
       businessHours,
       entityType,
+      sellerTypes,
       metadata,
       address,
     } = body;
@@ -94,14 +95,23 @@ export async function updateVendorProfile(req, res) {
       }
     }
 
-    // 3. Allowlist entityType
+    // 3. Allowlist entityType, and sellerTypes (every kind of seller the store is, as on the application)
+    const ALLOWED_ENTITIES = ["shopkeeper", "farmer", "service_provider"];
     if (entityType !== undefined) {
-      const ALLOWED_ENTITIES = ["shopkeeper", "farmer", "service_provider"];
       if (!ALLOWED_ENTITIES.includes(entityType)) {
         return res.status(400).json({
           message: `Invalid entityType '${entityType}'. Allowed values: ${ALLOWED_ENTITIES.join(", ")}`,
         });
       }
+    }
+    let cleanSellerTypes = null;
+    if (sellerTypes !== undefined) {
+      if (!Array.isArray(sellerTypes) || sellerTypes.length === 0 || sellerTypes.some((t) => !ALLOWED_ENTITIES.includes(t))) {
+        return res.status(400).json({
+          message: `Choose at least one entityType for what you sell. Allowed values: ${ALLOWED_ENTITIES.join(", ")}`,
+        });
+      }
+      cleanSellerTypes = [...new Set(sellerTypes)];
     }
 
     // 4. Validate contact and phone format
@@ -155,7 +165,13 @@ export async function updateVendorProfile(req, res) {
       updateFields.contact = { ...store.contact, ...cleanContact };
     }
     if (businessHours) updateFields.businessHours = businessHours;
-    if (entityType) updateFields.entityType = entityType;
+    if (cleanSellerTypes) {
+      updateFields.sellerTypes = cleanSellerTypes;
+      // The main type is the first one chosen, unless the body names another one in the list
+      updateFields.entityType = entityType && cleanSellerTypes.includes(entityType) ? entityType : cleanSellerTypes[0];
+    } else if (entityType) {
+      updateFields.entityType = entityType;
+    }
     if (metadata) updateFields.metadata = { ...store.metadata, ...metadata };
     if (address) updateFields.address = { ...store.address, ...address };
 

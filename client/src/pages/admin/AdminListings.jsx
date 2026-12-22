@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Eye, EyeOff, Loader2, Package, Trash2 } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, Loader2, Package, RotateCcw, Trash2 } from "lucide-react";
 import { EmptyState, Field, FilterTabs, LoadingState, Modal, Notice, PageHeader, SearchInput, StatusBadge, inputClass } from "@/components/panel/ui";
 import { ClampedName, EmailWarning, Pager } from "@/components/admin/adminParts";
 import { ItemThumb } from "@/components/vendor/vendorParts";
@@ -7,6 +7,7 @@ import { useToast } from "@/context/ToastContext";
 import { adminRequest } from "@/lib/adminApi";
 import { scrollToTop } from "@/lib/scrollPanel";
 import { formatItemPrice } from "@/lib/vendorItems";
+import { formatDisplayDate } from "@/lib/formatDate";
 
 const PAGE_SIZE = 25;
 
@@ -109,7 +110,14 @@ export default function AdminListings() {
     const r = await adminRequest(`/api/admin/listings/${encodeURIComponent(item.productId)}`, { method: "DELETE" });
     setBusyId(null);
     setConfirmDelete(null);
-    await after(r, `“${item.productName}” has been permanently deleted.`);
+    await after(r, r.data?.message || `“${item.productName}” is hidden and will be deleted in 7 days.`);
+  };
+
+  const cancelDelete = async (item) => {
+    setBusyId(item.productId);
+    const r = await adminRequest(`/api/admin/listings/${encodeURIComponent(item.productId)}/cancel-delete`, { method: "POST", body: {} });
+    setBusyId(null);
+    await after(r, r.data?.message || `Deletion of “${item.productName}” cancelled.`);
   };
 
   const deleteSelected = async () => {
@@ -119,8 +127,7 @@ export default function AdminListings() {
     const r = await adminRequest("/api/admin/listings/bulk-delete", { method: "POST", body: { productIds } });
     setBulkBusy(false);
     setConfirmBulkDelete(false);
-    const count = r.data?.deletedCount ?? productIds.length;
-    await after(r, `Permanently deleted ${count} listing${count === 1 ? "" : "s"}.`);
+    await after(r, r.data?.message || "Selected items are hidden and will be deleted in 7 days.");
   };
 
   const rows = result?.listings || [];
@@ -149,7 +156,7 @@ export default function AdminListings() {
 
   return (
     <>
-      <PageHeader title="Listings" description="Hide an item that breaks the rules, with a reason the vendor sees. Admins can't add or edit items." />
+      <PageHeader title="Listings" description="Hide an item that breaks the rules. Deleted items can be restored for 7 days." />
       {notice && (
         <Notice tone={notice.tone} icon={notice.tone === "success" ? CheckCircle2 : undefined} className="mb-4" onDismiss={() => setNotice(null)}>
           {notice.message}
@@ -172,6 +179,7 @@ export default function AdminListings() {
           { key: "all", label: "All" },
           { key: "visible", label: "Not hidden" },
           { key: "hidden", label: "Hidden" },
+          { key: "deleting", label: "Being deleted" },
         ]}
       />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row">
@@ -225,6 +233,7 @@ export default function AdminListings() {
             {rows.map((item) => {
               const busy = busyId === item.productId;
               const isSelected = selected.has(item.productId);
+              const deleting = Boolean(item.deleteAfter);
               return (
                 <li key={item.productId} className="flex flex-wrap items-start gap-3 px-4 py-4 sm:flex-nowrap sm:items-center sm:px-5">
                   <input
@@ -244,13 +253,23 @@ export default function AdminListings() {
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <span className="text-sm text-stone-600">{formatItemPrice(item)}</span>
-                      {item.hidden ? <StatusBadge tone="danger">Hidden</StatusBadge> : <StatusBadge tone="success">Not hidden</StatusBadge>}
+                      {deleting ? (
+                        <StatusBadge tone="danger">Deleting on {formatDisplayDate(item.deleteAfter)}</StatusBadge>
+                      ) : item.hidden ? (
+                        <StatusBadge tone="danger">Hidden</StatusBadge>
+                      ) : (
+                        <StatusBadge tone="success">Not hidden</StatusBadge>
+                      )}
                       {!item.vendorActive && <StatusBadge tone="neutral">Switched off by vendor</StatusBadge>}
                     </div>
-                    {item.hidden && item.moderation?.reason && <p className="mt-1 text-sm break-words text-red-800">Reason: {item.moderation.reason}</p>}
+                    {item.hidden && !deleting && item.moderation?.reason && <p className="mt-1 text-sm break-words text-red-800">Reason: {item.moderation.reason}</p>}
                   </div>
                   <div className="ml-auto flex shrink-0 items-center gap-2">
-                    {item.hidden ? (
+                    {deleting ? (
+                      <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => cancelDelete(item)} aria-label={`Cancel deletion of ${item.productName}`}>
+                        {busy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <RotateCcw size={15} aria-hidden="true" />} Cancel deletion
+                      </button>
+                    ) : item.hidden ? (
                       <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => restore(item)} aria-label={`Restore ${item.productName}`}>
                         {busy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />} Restore
                       </button>
@@ -269,15 +288,17 @@ export default function AdminListings() {
                         <EyeOff size={15} aria-hidden="true" /> Hide
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      disabled={busy}
-                      onClick={() => setConfirmDelete(item)}
-                      aria-label={`Delete ${item.productName}`}
-                    >
-                      <Trash2 size={15} aria-hidden="true" /> Delete
-                    </button>
+                    {!deleting && (
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        disabled={busy}
+                        onClick={() => setConfirmDelete(item)}
+                        aria-label={`Delete ${item.productName}`}
+                      >
+                        <Trash2 size={15} aria-hidden="true" /> Delete
+                      </button>
+                    )}
                   </div>
                 </li>
               );
@@ -329,8 +350,8 @@ export default function AdminListings() {
 
       {confirmDelete && (
         <Modal
-          title="Delete this listing permanently?"
-          subtitle="This cannot be undone. The listing will be removed from the database."
+          title="Delete this listing?"
+          subtitle="It's hidden straight away. You can cancel for 7 days, then it and its photos are deleted for good."
           icon={Trash2}
           busy={busyId === confirmDelete.productId}
           onClose={() => setConfirmDelete(null)}
@@ -340,7 +361,7 @@ export default function AdminListings() {
                 Cancel
               </button>
               <button type="button" className="btn btn-danger" disabled={busyId === confirmDelete.productId} onClick={deleteOne}>
-                {busyId === confirmDelete.productId ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Trash2 size={16} aria-hidden="true" />} Delete permanently
+                {busyId === confirmDelete.productId ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Trash2 size={16} aria-hidden="true" />} Delete
               </button>
             </div>
           }
@@ -353,7 +374,7 @@ export default function AdminListings() {
       {confirmBulkDelete && (
         <Modal
           title={`Delete ${selected.size} selected listing${selected.size === 1 ? "" : "s"}?`}
-          subtitle="This cannot be undone. All selected listings will be permanently removed from the database."
+          subtitle="They're hidden straight away. You can cancel each one for 7 days, then they and their photos are deleted for good."
           icon={Trash2}
           busy={bulkBusy}
           onClose={() => setConfirmBulkDelete(false)}
@@ -363,12 +384,12 @@ export default function AdminListings() {
                 Cancel
               </button>
               <button type="button" className="btn btn-danger" disabled={bulkBusy} onClick={deleteSelected}>
-                {bulkBusy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Trash2 size={16} aria-hidden="true" />} Delete {selected.size} permanently
+                {bulkBusy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Trash2 size={16} aria-hidden="true" />} Delete {selected.size}
               </button>
             </div>
           }
         >
-          <p className="text-sm text-stone-700">You are about to permanently delete {selected.size} listing{selected.size === 1 ? "" : "s"} from this page.</p>
+          <p className="text-sm text-stone-700">{selected.size} listing{selected.size === 1 ? "" : "s"} selected on this page.</p>
         </Modal>
       )}
     </>

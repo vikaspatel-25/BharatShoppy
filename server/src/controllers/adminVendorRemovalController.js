@@ -3,6 +3,7 @@ import { deleteStoreMediaFolder } from "../services/cloudinaryService.js";
 import { findVendorByEmail, updateVendor, getInMemoryVendors } from "./vendorAuthController.js";
 import mockStores from "../data/mockData/stores.js";
 import { logAdminAction } from "../services/auditLogService.js";
+import { purgeScheduledListingDeletions } from "./adminListingController.js";
 
 // In-memory fallback stores for testing when MongoDB is not connected
 let inMemoryStoresForRemoval = new Map();
@@ -355,11 +356,14 @@ export async function cleanupRemovedVendors(req, res) {
 
     const nowIso = injectedNow.toISOString();
     const result = await executePermanentDeletion(nowIso);
+    // Items an admin deleted whose 7-day hold has ended
+    const listings = await purgeScheduledListingDeletions(nowIso);
 
     return res.status(200).json({
       success: true,
       timestamp: nowIso,
       ...result,
+      listings,
     });
   } catch (error) {
     console.error("cleanupRemovedVendors error:", error);

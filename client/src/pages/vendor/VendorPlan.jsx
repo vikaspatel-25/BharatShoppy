@@ -97,7 +97,7 @@ export default function VendorPlan() {
   return (
     <>
       <PlanBanner store={store} sub={sub} />
-      <PageHeader title="Plan and usage" description="Your current plan, how much of it you're using, and how to renew or change it." />
+      <PageHeader title="Plan and usage" />
 
       {notice && (
         <Notice tone={notice.tone} icon={notice.tone === "success" ? CheckCircle2 : undefined} className="mb-6" onDismiss={() => setNotice(null)}>
@@ -154,7 +154,7 @@ export default function VendorPlan() {
                 id="choose"
                 step={1}
                 title={sub?.plan ? "Renew or change your plan" : "Choose a plan"}
-                description="Payment is made directly to the BharatShopy team. Nothing is charged on this site."
+                description="You pay the BharatShopy team directly. Nothing is charged on this site."
               >
                 {plansError && <Notice tone="error">{plansError}</Notice>}
                 {plans === null ? (
@@ -211,8 +211,7 @@ export default function VendorPlan() {
                   <textarea id="vendorNote" rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} disabled={Boolean(pending)} className={inputClass(false)} />
                 </Field>
                 <p className="text-sm text-stone-600">
-                  After you send this, the BharatShopy team contacts you about payment. Your plan is switched on once they confirm it. If you renew early, the new time is added after your
-                  current end date.
+                  The team calls you about payment, then switches the plan on. Renewing early adds the time after your current end date.
                 </p>
                 <div className="flex justify-end">
                   <button type="submit" disabled={sending || Boolean(pending) || !chosen} className="btn btn-primary">

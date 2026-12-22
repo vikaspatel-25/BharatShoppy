@@ -357,6 +357,7 @@ function Home() {
       {/* <Header /> */}
 
       <main className="mx-auto max-w-7xl px-3.5 py-5 sm:px-6 sm:py-6 lg:px-8">
+        <h1 className="sr-only">BharatShopy: local shops, farmers and services near you</h1>
 
         {/* Tabs */}
         <div className="border-b border-slate-200">

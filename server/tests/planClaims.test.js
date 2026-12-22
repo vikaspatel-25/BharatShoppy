@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { defaultPlans } from "../src/data/mockData/subscriptionPlans.js";
-import { BANNED_PLAN_WORDS } from "../src/data/planClaims.js";
+import { BANNED_PLAN_WORDS, findBannedPlanWord } from "../src/data/planClaims.js";
+import { getExtraFeatures, presentPlan } from "../src/services/planService.js";
 import { dummyStores } from "../scripts/seedDummyProfiles.js";
 import stores from "../src/data/mockData/stores.js";
 
@@ -37,21 +38,49 @@ describe("M6: Plan claims, badges, and dummy credentials verification", () => {
     assert.ok(standard, "yearly_standard plan exists");
     assert.ok(pro, "yearly_pro plan exists");
 
-    assert.deepStrictEqual(standard.features, [
-      "50 catalog products / services",
-      "High-resolution printable Counter QR Code",
-      "Up to 8 photos per item",
-      "Entity-specific metadata (Farm season / Specialist)",
-      "Dedicated path & subdomain storefront",
-    ]);
+    // Every plan gets the same built features; paid plans differ only in their limits.
+    const shared = ["Listed in marketplace search", "Customer enquiries on WhatsApp", "Your own store page and QR code"];
+    assert.deepStrictEqual(standard.features, ["50 catalog products / services", ...shared]);
+    assert.deepStrictEqual(pro.features, ["200 catalog products / services", ...shared]);
+  });
 
-    assert.deepStrictEqual(pro.features, [
-      "200 catalog products / services",
-      "Up to 12 photos per item",
-      "Custom Subdomain Branding (*.bharatshopy.com)",
-      "Unlimited WhatsApp Enquiry Cart",
+  it("bans the audit's unbuilt or plan-independent claims", () => {
+    for (const line of [
       "Bulk produce / B2B order enquiry mode",
+      "Unlimited WhatsApp Enquiry Cart",
+      "Custom Subdomain Branding (*.bharatshopy.com)",
+      "Entity-specific metadata (Farm season / Specialist)",
+      "High-resolution printable Counter QR Code",
+    ]) {
+      assert.ok(findBannedPlanWord(line), `"${line}" is rejected`);
+    }
+  });
+
+  it("hides stored lines with banned claims and rewords old jargon when plans are read", () => {
+    const stored = {
+      extraFeatures: [
+        "Standard marketplace search indexing",
+        "Direct WhatsApp enquiry integration",
+        "Unlimited WhatsApp Enquiry Cart",
+        "Bulk produce / B2B order enquiry mode",
+        "Free home delivery in town",
+      ],
+    };
+    assert.deepStrictEqual(getExtraFeatures(stored), [
+      "Listed in marketplace search",
+      "Customer enquiries on WhatsApp",
+      "Free home delivery in town",
     ]);
+  });
+
+  it("falls back to the default lines when every stored line was a banned claim", () => {
+    const plan = presentPlan({
+      planId: "yearly_pro",
+      productMonthlyLimit: 200,
+      maxImagesPerProduct: 12,
+      extraFeatures: ["Unlimited WhatsApp Enquiry Cart", "Bulk produce / B2B order enquiry mode"],
+    });
+    assert.deepStrictEqual(plan.extraFeatures, ["Listed in marketplace search", "Customer enquiries on WhatsApp", "Your own store page and QR code"]);
   });
 
   it("ensures dummyStores and mock stores do not contain made-up FSSAI, license, or GSTIN numbers", () => {

@@ -125,17 +125,27 @@ export function isIsolatedTenantMode() {
 }
 
 /**
- * Builds the canonical shareable URL for a store/tenant.
- * Generates subdomain link if available, falling back to path-based link.
+ * Store subdomains (*.bharatshopy.com) have no certificate yet (CLAUDE.md Q9), so in
+ * production a shared link must use the marketplace path. Set VITE_STORE_SUBDOMAINS_LIVE=true
+ * once https://anystore.bharatshopy.com opens securely.
+ */
+export function storeSubdomainsLive() {
+  return import.meta.env?.VITE_STORE_SUBDOMAINS_LIVE === "true";
+}
+
+/**
+ * Builds the canonical shareable URL for a store/tenant: the subdomain where it works,
+ * otherwise the marketplace path link.
  */
 export function getTenantStoreUrl(store, isLocalMode = false) {
   if (!store) return "";
 
   const identifier = store.subdomain || store.slug || store._id;
   if (!identifier) return "";
+  const pathId = store.slug || store.subdomain || store._id;
 
   if (typeof window === "undefined") {
-    return `https://${identifier}.bharatshopy.com`;
+    return storeSubdomainsLive() ? `https://${identifier}.bharatshopy.com` : `https://www.bharatshopy.com/shop/${pathId}`;
   }
 
   const host = window.location.hostname;
@@ -154,11 +164,12 @@ export function getTenantStoreUrl(store, isLocalMode = false) {
   // If in production or custom domain:
   if (host.includes("bharatshopy.com")) {
     const baseDomain = host.split(".").slice(-2).join(".");
-    return `https://${identifier}.${baseDomain}`;
+    if (storeSubdomainsLive()) return `https://${identifier}.${baseDomain}`;
+    return `https://www.${baseDomain}/shop/${pathId}`;
   }
 
   // Universal path fallback
-  return `${window.location.origin}/shop/${identifier}`;
+  return `${window.location.origin}/shop/${pathId}`;
 }
 
 /**

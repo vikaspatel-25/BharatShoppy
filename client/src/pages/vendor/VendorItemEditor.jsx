@@ -52,18 +52,7 @@ export default function VendorItemEditor() {
 
   if (editing && !original) {
     if (!lookedAgain) return <LoadingState label="Loading this item…" />;
-    const handleTakePhotoClick = () => {
-    const isMobile =
-      typeof navigator !== "undefined" &&
-      /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent || "");
-    if (!isMobile && typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
-      setWebcamOpen(true);
-      return;
-    }
-    cameraRef.current?.click();
-  };
-
-  return (
+    return (
       <EmptyState
         icon={Package}
         title="This item wasn't found"
@@ -227,7 +216,7 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
   return (
     <>
       <Link to="/vendor/items" className="link mb-4 inline-flex items-center gap-1.5 text-sm">
-        <ArrowLeft size={15} aria-hidden="true" /> Back to {words.many}
+        <ArrowLeft size={15} aria-hidden="true" /> Back to items
       </Link>
       <PlanBanner store={store} sub={sub} />
       <PageHeader
@@ -238,7 +227,7 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
               {original.productName}
             </span>
           ) : (
-            `It goes live on your store as soon as you save, while your plan is active.`
+            `It goes live as soon as you save.`
           )
         }
       />

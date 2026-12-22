@@ -56,7 +56,7 @@ export default function AdminPlans() {
 
   return (
     <>
-      <PageHeader title="Plans and limits" description="Prices, item limits and photo limits for each plan. Plans can be switched off, not deleted." />
+      <PageHeader title="Plans and limits" description="Plans can be switched off, not deleted." />
       <Notice tone="info" icon={Info} className="mb-6">
         A change doesn't affect any store straight away. Each store gets the new limits the next time its plan is activated or renewed. New stores get the starter plan's limits when
         they're approved.

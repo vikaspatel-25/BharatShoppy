@@ -89,7 +89,7 @@ export default function AdminApplications() {
 
   return (
     <>
-      <PageHeader title="Applications" description="People who want to sell on BharatShopy. Approving creates their store on the free starter plan." />
+      <PageHeader title="Applications" description="Approving creates the store on the free starter plan." />
       {notice && (
         <Notice tone={notice.tone} icon={notice.tone === "success" ? CheckCircle2 : undefined} className="mb-4" onDismiss={() => setNotice(null)}>
           {notice.message}

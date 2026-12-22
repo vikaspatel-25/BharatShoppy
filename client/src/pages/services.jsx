@@ -76,7 +76,7 @@ export default function Services() {
               Home &amp; Business Services
             </h1>
             <p className="mt-1 text-sm text-slate-500">
-              Trusted technicians, home care, CCTV, photocopier, computer &amp; solar specialists
+              Technicians, home care, CCTV, photocopier, computer &amp; solar services near you
               {selectedLocation?.city ? ` in ${selectedLocation.city}` : ""}.
             </p>
           </div>
@@ -106,11 +106,9 @@ export default function Services() {
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
               <Wrench className="h-5 w-5 text-slate-400" strokeWidth={1.7} />
             </div>
-            <h2 className="mt-4 text-sm font-semibold text-slate-800">No services available</h2>
-            <p className="mt-1 max-w-sm text-xs leading-5 text-slate-400">
-              There are currently no services available
-              {selectedCategory ? ` in ${selectedCategory}.` : selectedLocation ? ` in ${selectedLocation.city}.` : "."}
-            </p>
+            <h2 className="mt-4 text-sm font-semibold text-slate-800">
+              No services listed{selectedCategory ? ` in ${selectedCategory}` : selectedLocation ? ` in ${selectedLocation.city}` : ""} yet
+            </h2>
           </div>
         ) : (
           <section className="mt-6">

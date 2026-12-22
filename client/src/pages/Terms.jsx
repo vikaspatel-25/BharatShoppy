@@ -1,18 +1,18 @@
-import { Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
 import { TERMS_AND_CONDITIONS } from "@/data/termsData";
+import { getMarketplaceUrl, getTenantSubdomain } from "@/lib/domainUtils";
 
 export default function Terms() {
+  // The marketplace header already links home. On a store subdomain there is no header,
+  // so the page shows the logo, linking to the marketplace.
+  const onStoreSite = Boolean(getTenantSubdomain());
   return (
     <div className="min-h-screen bg-stone-50">
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-        <Link to="/" className="mb-6 block w-fit" aria-label="BharatShopy home">
-          <img src="/brand/bharatshopy-wordmark.png" alt="" width="166" height="36" className="h-9 w-auto" />
-        </Link>
-        <Link to="/" className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
-          <ArrowLeft size={16} aria-hidden="true" />
-          Back to BharatShopy
-        </Link>
+        {onStoreSite && (
+          <a href={getMarketplaceUrl("/")} className="mb-6 block w-fit" aria-label="BharatShopy marketplace">
+            <img src="/brand/bharatshopy-wordmark.png" alt="" width="166" height="36" className="h-9 w-auto" />
+          </a>
+        )}
 
         <header className="max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">Legal</p>

@@ -40,7 +40,7 @@ Decided 2026-11-06. Do not report these as bugs.
 - **Name and domain:** the name is `BharatShopy` everywhere the code displays it, and the domain is `www.bharatshopy.com`. All other spellings are wrong.
 - **Vendor accounts:** email verification code sign-up and login, sent by email. No phone OTP or SMS. An admin approves a vendor before they can go live. No self-service activation.
 - **Admin account:** one admin record and no admin sign-up page. Login is password plus a 6-digit code sent to the admin email, which creates an httpOnly cookie. The session lasts 1 hour by default and renews while active. The code step must require a completed password step.
-- **Admin role:** moderation and management only. Admins do not add or edit products from the admin area.
+- **Admin role:** moderation and management only. Admins do not add or edit products from the admin area. Changed 2026-12-22: an admin can delete a listing, as a 7-day recovery hold (hidden at once, restorable, then deleted with its photos by the daily cron).
 - **Payments:** manual. The vendor requests a plan and pays offline, then an admin activates it. No gateway for now. Only an admin can activate or renew.
 - **Quota:** a plan limits total active items. Deactivated items do not count. It never resets monthly.
 - **Listings:** go live instantly while the subscription is active.
@@ -131,6 +131,7 @@ Statuses: `TODO`, `IN PROGRESS`, `IN REVIEW`, `CHANGES REQUESTED`, `DONE`, `BLOC
 | P7 | P1 | Admin panel pages | P5, P3, P4 | IN REVIEW | Batch 9 |
 | P9 | P3 | Sign-in and application pages on the shared layout | P5 | IN REVIEW | Batch 9 |
 | P8 | P2 | Plans in the database and the plan editor | P7 | IN REVIEW | Batch 10 |
+| AUD1 | P1 | Site audit fixes (2026-12-22) | none | IN REVIEW | Owner-authorised, Claude implemented. Branch `fix/AUD1-site-audit-fixes` |
 | D1 | P1 | Deploy client and server as one Vercel project | none | IN REVIEW | Owner-authorised, Claude implemented. Needs `MONGO_URI` on `bharatshopy` |
 | T0 | P0 | Commit uncommitted work as a baseline | none | DONE | Batch 1 |
 | C3 | P0 | Guard seeding and auto-seeding | T0 | DONE | Batch 1 |

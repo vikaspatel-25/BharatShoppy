@@ -75,7 +75,7 @@ export default function AdminVendors() {
 
   return (
     <>
-      <PageHeader title="Vendor directory" description="Every store with its plan status. Open a store to set a plan, send a reminder or remove the vendor." />
+      <PageHeader title="Vendor directory" description="Open a store to set its plan, send a reminder or remove the vendor." />
       {notice && (
         <Notice tone={notice.tone} icon={notice.tone === "success" ? CheckCircle2 : undefined} className="mb-4" onDismiss={() => setNotice(null)}>
           {notice.message}
@@ -134,7 +134,7 @@ export default function AdminVendors() {
               {rows.map((row) => {
                 const b = statusBadge(row);
                 return (
-                  <tr key={row.storeId} className="hover:bg-stone-50">
+                  <tr key={row.storeId} className="cursor-pointer hover:bg-stone-50" onClick={() => setSelected(row)}>
                     <td className="px-4 py-3">
                       <button type="button" className="text-left" onClick={() => setSelected(row)}>
                         <span className="block font-medium text-ocean-700 hover:underline">

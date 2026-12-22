@@ -210,6 +210,7 @@ describe("Vendor Application and Approval Flow (A3)", () => {
           code: "999999", // wrong code
           name: "Wrong Code",
           storeName: "Wrong Code Store",
+          phone: "+919876543210",
           slug: "wrong-code-store",
           subdomain: "wrong-code-store",
         }),
@@ -218,6 +219,26 @@ describe("Vendor Application and Approval Flow (A3)", () => {
       assert.equal(res.status, 400);
       const data = await res.json();
       assert.match(data.message, /invalid verification code/i);
+    });
+
+    it("AUD1: rejects an application without a valid WhatsApp number with 400", async () => {
+      for (const phone of [undefined, "", "12345", "call me"]) {
+        const res = await fetch(`${baseUrl}/api/vendor/apply`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: "nophone@example.com",
+            code: "123456",
+            name: "No Phone",
+            storeName: "No Phone Store",
+            phone,
+            slug: "no-phone-store",
+            subdomain: "no-phone-store",
+          }),
+        });
+        assert.equal(res.status, 400, `phone ${JSON.stringify(phone)}`);
+        assert.match((await res.json()).message, /WhatsApp number/);
+      }
     });
 
     it("rejects reserved subdomains with 400", async () => {
@@ -241,6 +262,7 @@ describe("Vendor Application and Approval Flow (A3)", () => {
             code,
             name: "Reserved User",
             storeName: "Reserved Store",
+            phone: "+919876543210",
             slug: name,
             subdomain: name,
           }),
@@ -278,6 +300,7 @@ describe("Vendor Application and Approval Flow (A3)", () => {
           code: "123456",
           name: "Duplicate User",
           storeName: "Duplicate Store",
+          phone: "+919876543210",
           slug: "duplicate-store",
           subdomain: "duplicate-store",
         }),
@@ -313,6 +336,7 @@ describe("Vendor Application and Approval Flow (A3)", () => {
           code: "123456",
           name: "New Applicant",
           storeName: "Different Name",
+          phone: "+919876543210",
           slug: "taken-slug",
           subdomain: "different-subdomain",
         }),
@@ -734,6 +758,7 @@ describe("Vendor Application and Approval Flow (A3)", () => {
           email: "hybrid@example.com",
           code,
           storeName: "Alyka Electronics",
+          phone: "+919876543210",
           slug: "alyka-electronics",
           subdomain: "alyka-electronics",
           sellerTypes: ["shopkeeper", "service_provider"],

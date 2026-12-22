@@ -164,6 +164,20 @@ describe("Write Input Validation Tests (M1)", () => {
       }
     });
 
+    it("AUD1: saves several seller types, with the first as the main type, and rejects bad lists", async () => {
+      const ok = createMockRes();
+      await updateVendorProfile({ params: { storeId: "store_m1_test" }, store: mockStores[0], body: { sellerTypes: ["service_provider", "shopkeeper", "shopkeeper"] } }, ok);
+      assert.equal(ok.statusCode, 200);
+      assert.deepEqual(ok.body.store.sellerTypes, ["service_provider", "shopkeeper"]);
+      assert.equal(ok.body.store.entityType, "service_provider");
+
+      for (const sellerTypes of [[], ["bogus"], "shopkeeper"]) {
+        const res = createMockRes();
+        await updateVendorProfile({ params: { storeId: "store_m1_test" }, store: mockStores[0], body: { sellerTypes } }, res);
+        assert.equal(res.statusCode, 400, JSON.stringify(sellerTypes));
+      }
+    });
+
     it("rejects invalid WhatsApp phone format with 400", async () => {
       const req = {
         params: { storeId: "store_m1_test" },

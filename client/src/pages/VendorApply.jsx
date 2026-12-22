@@ -178,6 +178,11 @@ export default function VendorApply() {
       fail("Please select at least one business category.");
       return;
     }
+    // Customer enquiries go to this number, so it is required (same rule as the server)
+    if (!/^\+?[0-9]{10,15}$/.test(formData.phone.replace(/[\s-]/g, ""))) {
+      fail("Enter your WhatsApp number: 10 to 15 digits, with an optional + at the start.");
+      return;
+    }
     if (formData.gstStatus === "gst" && !formData.gstin.trim()) {
       fail("Please enter your 15-character GSTIN.");
       return;
@@ -272,7 +277,7 @@ export default function VendorApply() {
     <AuthLayout
       wide
       title="Apply to sell on BharatShopy"
-      subtitle="Join local shopkeepers, farmers, and service providers reaching customers across India. You can choose your product or service categories when publishing listings."
+      subtitle="Join local shopkeepers, farmers and service providers reaching customers across India."
       footer={
         <>
           Already an approved vendor?{" "}
@@ -423,7 +428,7 @@ export default function VendorApply() {
             <Field id="slug" label="Store link name" hint={`Marketplace link: /shop/${formData.slug || "your-slug"}`}>
               <input id="slug" name="slug" type="text" required placeholder="patel-enterprises" value={formData.slug} onChange={handleInputChange} className={inputClass(false, "font-mono")} />
             </Field>
-            <Field id="subdomain" label="Subdomain" hint={`Your own site: ${formData.subdomain || "your-store"}.bharatshopy.com`}>
+            <Field id="subdomain" label="Subdomain" hint={`Reserved for ${formData.subdomain || "your-store"}.bharatshopy.com`}>
               <input id="subdomain" name="subdomain" type="text" required placeholder="patel-enterprises" value={formData.subdomain} onChange={handleInputChange} className={inputClass(false, "font-mono")} />
             </Field>
           </div>
@@ -431,8 +436,8 @@ export default function VendorApply() {
 
         <FormSection id="contact" step={4} title="Contact and location">
           <div className="grid gap-5 sm:grid-cols-3">
-            <Field id="phone" label="Phone or WhatsApp" optional>
-              <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 9876543210" value={formData.phone} onChange={handleInputChange} className={inputClass(false)} />
+            <Field id="phone" label="WhatsApp number" hint="Customer enquiries come here.">
+              <input id="phone" name="phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder="+91 9876543210" value={formData.phone} onChange={handleInputChange} className={inputClass(false)} />
             </Field>
             <Field id="city" label="City" optional>
               <input id="city" name="city" type="text" autoComplete="address-level2" placeholder="For example, Raipur" value={formData.city} onChange={handleInputChange} className={inputClass(false)} />
@@ -602,11 +607,6 @@ export default function VendorApply() {
                 .
               </span>
             </label>
-            <div>
-              <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-stone-500 hover:text-stone-800 hover:underline">
-                Open full Terms &amp; Services page in a new tab
-              </Link>
-            </div>
           </div>
         </FormSection>
 

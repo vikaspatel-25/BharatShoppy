@@ -85,11 +85,18 @@ export default function VendorStore() {
     }
   };
 
-  const details = STORE_DETAIL_FIELDS[form.entityType] || [];
+  // Detail fields for every kind of seller the store is, without repeats
+  const details = [...new Map((form.sellerTypes || [form.entityType]).flatMap((t) => STORE_DETAIL_FIELDS[t] || []).map((f) => [f.key, f])).values()];
+
+  const toggleSellerType = (id) => {
+    const current = form.sellerTypes || [form.entityType];
+    const next = current.includes(id) ? current.filter((t) => t !== id) : [...current, id];
+    set({ sellerTypes: next, entityType: next[0] || form.entityType });
+  };
 
   return (
     <>
-      <PageHeader title="Store profile" description="What customers see at the top of your store and on WhatsApp enquiries." />
+      <PageHeader title="Store profile" description="What customers see on your store page." />
       {notice && (
         <Notice tone={notice.tone} icon={notice.tone === "success" ? CheckCircle2 : undefined} className="mb-6" onDismiss={() => setNotice(null)}>
           {notice.message}
@@ -97,7 +104,7 @@ export default function VendorStore() {
       )}
 
       <form onSubmit={submit} noValidate className="space-y-6">
-        <FormSection id="kind" step={1} title="What you sell" description="This sets the words and the badge on your store.">
+        <FormSection id="kind" step={1} title="What you sell" description="Choose all that apply. The first one sets your store's badge.">
           <fieldset id="entityType" tabIndex={-1} className="outline-none">
             <legend className="sr-only">What you sell</legend>
             <div className="grid gap-3 md:grid-cols-3">
@@ -107,16 +114,18 @@ export default function VendorStore() {
                   className="flex cursor-pointer items-start gap-3 rounded-lg border-2 border-stone-200 p-4 hover:border-stone-300 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ocean-500"
                 >
                   <input
-                    type="radio"
-                    name="entityType"
+                    type="checkbox"
+                    name="sellerTypes"
                     value={entity.id}
-                    checked={form.entityType === entity.id}
-                    onChange={() => set({ entityType: entity.id })}
+                    checked={(form.sellerTypes || [form.entityType]).includes(entity.id)}
+                    onChange={() => {
+                      toggleSellerType(entity.id);
+                      if (errors.entityType) setErrors((x) => ({ ...x, entityType: undefined }));
+                    }}
                     className="mt-1 accent-brand-700"
                   />
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-stone-900">{entity.label}</span>
-                    <span className="mt-1 block text-sm text-stone-500">{entity.description}</span>
                   </span>
                 </label>
               ))}

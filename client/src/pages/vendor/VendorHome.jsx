@@ -72,7 +72,6 @@ export default function VendorHome() {
 
       <PageHeader
         title={store?.storeName || "Dashboard"}
-        description="Your items, your plan and your store link."
         actions={
           allowance.allowed ? (
             <Link to="/vendor/items/new" className="btn btn-primary">

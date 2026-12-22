@@ -46,7 +46,7 @@ export default function AdminLogin() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(toMessage(data, "Admin login failed"));
       setTempToken(data.tempToken);
-      setMessage(data.message || "A 6-digit 2FA code has been sent to your admin email.");
+      setMessage("");
       setStep("code");
     } catch (err) {
       setError(toMessage(err));
@@ -93,7 +93,7 @@ export default function AdminLogin() {
       setTempToken(data.tempToken);
       setCode("");
       setNewPassword("");
-      setMessage(data.message || "Password reset code sent to the admin email.");
+      setMessage("");
       setStep("reset");
     } catch (err) {
       setError(toMessage(err));
@@ -140,7 +140,7 @@ export default function AdminLogin() {
       title="Admin sign in"
       subtitle={
         step === "credentials"
-          ? "For the BharatShopy team only. A code is emailed after your password."
+          ? "For the BharatShopy team only."
           : step === "reset"
             ? "Enter the 6-digit code sent to the admin email and choose a new password."
             : "Enter the 6-digit code sent to the admin email."
@@ -181,7 +181,7 @@ export default function AdminLogin() {
         </form>
       ) : step === "reset" ? (
         <form onSubmit={handleResetPassword} className="space-y-5">
-          <Field id="reset-code" label="6-digit email code" hint="Sent to the admin email. Code expires in 10 minutes.">
+          <Field id="reset-code" label="6-digit email code" hint="Expires in 10 minutes.">
             <input
               id="reset-code"
               name="code"
@@ -229,7 +229,7 @@ export default function AdminLogin() {
         </form>
       ) : (
         <form onSubmit={handleVerify} className="space-y-5">
-          <Field id="code" label="6-digit email code" hint="Sent to the admin email. Code expires in 10 minutes.">
+          <Field id="code" label="6-digit email code" hint="Expires in 10 minutes.">
             <input
               id="code"
               name="code"

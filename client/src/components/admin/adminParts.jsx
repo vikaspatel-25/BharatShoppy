@@ -127,12 +127,14 @@ export function PlanChoice({ idPrefix, plans, planId, onPlan, days, onDays, curr
 
 /** Previous and next page buttons. */
 export function Pager({ page, totalPages, onPage, total, noun = "results" }) {
-  if (!totalPages || totalPages <= 1) return total != null ? <p className="mt-4 text-sm text-stone-500">{total} {noun}</p> : null;
+  // `noun` is plural; one item reads "1 entry", "1 listing"
+  const word = total === 1 ? noun.replace(/ies$/, "y").replace(/s$/, "") : noun;
+  if (!totalPages || totalPages <= 1) return total != null ? <p className="mt-4 text-sm text-stone-500">{total} {word}</p> : null;
   return (
     <nav className="mt-4 flex items-center justify-between gap-3" aria-label="Pages">
       <p className="text-sm text-stone-500">
         Page {page} of {totalPages}
-        {total != null ? ` · ${total} ${noun}` : ""}
+        {total != null ? ` · ${total} ${word}` : ""}
       </p>
       <div className="flex gap-2">
         <button type="button" className="btn btn-secondary btn-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>

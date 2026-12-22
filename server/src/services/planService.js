@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { defaultPlans, calculateDiscount } from "../data/mockData/subscriptionPlans.js";
-import { LIMIT_LINE } from "../data/planClaims.js";
+import { LIMIT_LINE, REWORDED_PLAN_LINES, findBannedPlanWord } from "../data/planClaims.js";
 
 /**
  * The only place plans are read. Plans come from the `subscription_plans` collection,
@@ -20,10 +20,15 @@ function plansCollection() {
 }
 
 /** Extra lines for a plan: stored ones, or for older records the free-text lines that don't restate a limit. */
+// Stored lines that promise something not built are never shown, and old jargon is shown in plain words.
 export function getExtraFeatures(plan) {
-  if (Array.isArray(plan?.extraFeatures)) return plan.extraFeatures.filter((l) => typeof l === "string" && l.trim());
-  const legacy = Array.isArray(plan?.features) ? plan.features : [];
-  return legacy.filter((l) => typeof l === "string" && l.trim() && !LIMIT_LINE.test(l));
+  const lines = Array.isArray(plan?.extraFeatures)
+    ? plan.extraFeatures.filter((l) => typeof l === "string" && l.trim())
+    : (Array.isArray(plan?.features) ? plan.features : []).filter((l) => typeof l === "string" && l.trim() && !LIMIT_LINE.test(l));
+  const shown = lines
+    .filter((l) => !findBannedPlanWord(l))
+    .map((l) => REWORDED_PLAN_LINES[l.trim().toLowerCase()] || l);
+  return [...new Set(shown)];
 }
 
 /** The item and photo lines, generated from the plan's numbers so they can't disagree with the limits. */
@@ -37,7 +42,13 @@ export function generateLimitLines(plan) {
 }
 
 export function presentPlan(plan) {
-  const extraFeatures = getExtraFeatures(plan);
+  let extraFeatures = getExtraFeatures(plan);
+  // When every stored line was a banned claim, show the default plan's lines instead of
+  // none, so a paid plan doesn't look like it offers less than the free one.
+  const storedCount = Array.isArray(plan?.extraFeatures) ? plan.extraFeatures.length : 0;
+  if (extraFeatures.length === 0 && storedCount > 0) {
+    extraFeatures = getExtraFeatures(defaultPlans.find((p) => p.planId === plan.planId) || defaultPlans[0]);
+  }
   return {
     ...plan,
     isPopular: Boolean(plan.isPopular ?? /popular/i.test(String(plan.badge || ""))),

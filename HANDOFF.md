@@ -23,6 +23,30 @@ Phase `PANELS`. Read "Panel rebuild" in `CLAUDE.md` first, then the task prompts
 
 ## Entries
 
+### 2026-12-22 AUD1 site audit fixes (Claude, owner-requested)
+- Branch: `fix/AUD1-site-audit-fixes`, from `fix/brand-logo` (`d67f6e4`). One commit; see `git log` on the branch. Pushed at the owner's request.
+- Source: a browser audit of every public, vendor and admin page on 2026-12-22, run on local dev servers against the Atlas database with sign-in codes logged locally. Only sign-ins were made; no data was changed.
+- Changed:
+  - **MRP shown as a range (bug):** `price.max` is the MRP the vendor types, but the product page showed "₹3,000 - ₹6,500" and cards said "From". New `client/src/lib/priceDisplay.js`; the product page and cards show the price, the MRP struck through and the % off; the WhatsApp message says "(MRP ₹…)".
+  - **Admin delete (owner decision):** `DELETE /api/admin/listings/:id` and `POST /api/admin/listings/bulk-delete` no longer delete at once. They hide the item and set `adminDeletion.deleteAfter` 7 days out. New `POST /api/admin/listings/:id/cancel-delete` puts it back (keeping any earlier moderation hide). Plain "restore" can't undo a scheduled deletion (409). The daily cron (`/api/cron/cleanup-removed-vendors`) now also calls `purgeScheduledListingDeletions`, which deletes the item and its Cloudinary photos, keeping it for retry if a photo deletion fails. Bulk is capped at 100 with a 400 above that. `/admin/listings` has a "Being deleted" tab, a dated badge and "Cancel deletion".
+  - **"Verified Partner" on every default store logo:** removed from `storeLogoPlaceholder.svg`. The product page fallback no longer uses the "STORE LOGO HERE" JPEG.
+  - **Unbuilt plan claims (M6):** B2B mode, unlimited cart, subdomain branding, "metadata" and "high-resolution" QR are now banned words. `planService.getExtraFeatures` hides stored lines with banned words and shows old jargon in plain words, and `presentPlan` falls back to the default lines when every stored line was banned. The defaults now give every plan the same three built features; paid plans differ only in limits. The database was not edited; saving a plan in `/admin/plans` stores the cleaned lines.
+  - **Shared store links pointed at subdomains that don't work yet (Q9):** `getTenantStoreUrl` returns `https://www.bharatshopy.com/shop/<slug>` in production unless `VITE_STORE_SUBDOMAINS_LIVE=true`. Documented in `docs/operations.md` and `.env.example`.
+  - **No 404 page:** new `client/src/pages/NotFound.jsx` as the marketplace catch-all.
+  - **Titles:** every public page has its own tab title (product and store pages use their names); `/admin` on a store subdomain is no longer titled as the admin panel (`getPageTitle` in `panelRoutes.js`). Home has an `h1` for screen readers.
+  - **Raw attribute keys** (`fabric`, `harvestSeason`) were shown as labels on product pages; now `attributeLabel()`. The shopkeeper detail fields are no longer clothing-only ("Material", "Sizes or models", "Warranty or care"; same keys).
+  - **WhatsApp required on application:** server (`submitApplication`, 400) and form. 7 existing tests got a valid phone in their payloads.
+  - **Store profile "What you sell"** is now multi-select like the application (`sellerTypes`, first is the main type). Server validates the list. `accessibility.test.js` now checks checkboxes instead of radios (same checks: real inputs, shared name, fieldset and legend).
+  - **UI:** public "Admin" header button removed ("Vendor Desk" is now "For sellers"); "Shop Bag" → "Enquiry Bag"; duplicate tag chips removed; store page phone layout (short tab labels, one row of actions, aria-labels); Terms page shows its own logo only on store subdomains; vendor directory rows open on click; "1 listings" → "1 listing"; the vendor editor's back link says "Back to items"; dead duplicate `handleTakePhotoClick` removed; logo PNGs resized to 2x display size (698 KB → 65 KB).
+  - **Wordy text** cut on the product page, application form, admin sign-in code step, admin and vendor page subtitles, plan request note and Services page ("Trusted" removed).
+- Verified (commands and results): `cd server && npm test` 349/349 passed (new: `listingDeleteHold.test.js`, apply phone, seller types, plan claims). `cd client && npm test` 106/106 passed (new: `priceDisplay.test.js`, store link). `npx oxlint` 0 errors, 23 warnings (all existing kinds). `npm run build` passed. Browser re-run on the real backend: every public page, all admin pages and all vendor pages load with no console errors or failed requests, at 1366px and 390px; plan API returns the cleaned lines.
+- Not verified: actually deleting, cancelling or purging a listing against Atlas (memory DB tests only; no production data was changed); real Cloudinary photo deletion; saving the multi-select store profile against Atlas; keyboard and screen-reader use; the phone drawer.
+- Risks or questions:
+  - Data, not code: SEVACOP's listing is a product priced "per hour" and the store's badges read "Specialist" and "Retail & General". The vendor can fix both in the portal.
+  - The Starter Trial plan can still be requested again from `/vendor/plan`; the admin decides. Say if a free plan should be requestable only once.
+  - Once Q9 is fixed, set `VITE_STORE_SUBDOMAINS_LIVE=true` and redeploy.
+- New problems found: none beyond the above.
+
 ### 2026-11-23 Vendor store linking, test bypass code, and push to origin (Gemini, owner-requested)
 - Commits: `9ce48dd`, `71c27e2`, `648fd52`, `d6a909b` on `main`.
 - Changed:

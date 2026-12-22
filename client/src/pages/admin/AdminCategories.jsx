@@ -122,7 +122,7 @@ export default function AdminCategories() {
     <>
       <PageHeader
         title="Categories"
-        description="Manage product and service categories shown as filter chips on the marketplace and in the vendor item form."
+        description="Shown as filters on the marketplace and in the vendor's item form."
       />
 
       {notice && (

@@ -18,6 +18,8 @@ import StoreCartDrawer from "@/components/store/storeCartDrawer";
 import { useStoreCart } from "@/hooks/useStoreCart";
 import { getProductPage } from "@/services/productPageService";
 import { getProductFallbackImage } from "@/lib/imageFallback";
+import { getPriceInfo, getPriceText as formatPriceText } from "@/lib/priceDisplay";
+import { attributeLabel } from "@/lib/vendorItems";
 
 function WhatsAppIcon({ className = "h-5 w-5" }) {
   return (
@@ -47,6 +49,11 @@ function Product() {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (product?.productName) document.title = `${product.productName} | BharatShopy`;
+    else if (error) document.title = "Item not found | BharatShopy";
+  }, [product, error]);
 
   const [selectedImage, setSelectedImage] = useState(0);
   const [imageErrors, setImageErrors] = useState({});
@@ -103,24 +110,7 @@ function Product() {
   }
 
   function getPriceText() {
-    if (product.price?.min == null) {
-      return "Price not specified";
-    }
-
-    if (
-      product.price.max != null &&
-      product.price.max !== product.price.min
-    ) {
-      return `₹${product.price.min.toLocaleString(
-        "en-IN"
-      )} - ₹${product.price.max.toLocaleString(
-        "en-IN"
-      )}`;
-    }
-
-    return `₹${product.price.min.toLocaleString(
-      "en-IN"
-    )}`;
+    return formatPriceText(product.price);
   }
 
   function openWhatsApp() {
@@ -238,7 +228,10 @@ I am interested in this product. Please share availability and further details.`
     product.attributes || {}
   );
 
-  const price = getPriceText();
+  const priceInfo = getPriceInfo(product.price);
+  // Tags that repeat the category or sub-category chips above are not shown twice.
+  const shownChips = [product.category, product.subCategory].filter(Boolean).map((c) => String(c).toLowerCase());
+  const extraTags = (product.tags || []).filter((tag) => !shownChips.includes(String(tag).toLowerCase()));
 
   return (
     <div className="min-h-screen bg-white">
@@ -280,7 +273,7 @@ I am interested in this product. Please share availability and further details.`
               className="flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
-              <span>Shop Bag ({totalCount})</span>
+              <span>Enquiry Bag ({totalCount})</span>
             </button>
           )}
         </div>
@@ -412,12 +405,24 @@ I am interested in this product. Please share availability and further details.`
                 <div className="mt-1 flex flex-wrap items-baseline gap-2">
 
                   <p className="text-2xl font-bold tracking-tight text-[#0f2747]">
-                    {price}
+                    {priceInfo.price || "Price on request"}
                   </p>
 
-                  {product.price?.unit && (
+                  {priceInfo.price && priceInfo.unit && (
                     <span className="text-xs text-slate-500">
-                      per {product.price.unit}
+                      per {priceInfo.unit}
+                    </span>
+                  )}
+
+                  {priceInfo.mrp && (
+                    <span className="text-sm text-slate-400">
+                      MRP <s>{priceInfo.mrp}</s>
+                    </span>
+                  )}
+
+                  {priceInfo.discount && (
+                    <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-700">
+                      {priceInfo.discount}% off
                     </span>
                   )}
 
@@ -429,7 +434,7 @@ I am interested in this product. Please share availability and further details.`
 
               </div>
 
-              {/* Actions: Direct WhatsApp Enquiry + Shop Bag */}
+              {/* Actions: Direct WhatsApp Enquiry + Enquiry Bag */}
               <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
                 <button
                   type="button"
@@ -447,7 +452,7 @@ I am interested in this product. Please share availability and further details.`
                     className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-xs transition-all hover:border-slate-400 hover:bg-slate-50 active:scale-[0.99]"
                   >
                     <ShoppingBag className="h-4 w-4 text-slate-600" />
-                    <span>Add to Shop Bag</span>
+                    <span>Add to Enquiry Bag</span>
                   </button>
                 ) : (
                   <div className="flex flex-1 items-center justify-between rounded-xl border border-emerald-300 bg-emerald-50/60 p-1">
@@ -485,10 +490,6 @@ I am interested in this product. Please share availability and further details.`
                 )}
               </div>
 
-              <p className="mt-2 text-center text-[11px] text-slate-400">
-                Enquire directly on WhatsApp or add multiple items to your shop bag to enquire in a single message.
-              </p>
-
               {/* Attributes */}
               {attributeEntries.length > 0 && (
                 <div className="mt-8 border-t border-slate-200 pt-6">
@@ -518,7 +519,7 @@ I am interested in this product. Please share availability and further details.`
                           }`}
                         >
                           <span className="font-medium text-slate-500">
-                            {key}
+                            {attributeLabel(key)}
                           </span>
 
                           <span className="text-right font-semibold text-slate-800">
@@ -533,10 +534,10 @@ I am interested in this product. Please share availability and further details.`
               )}
 
               {/* Tags */}
-              {product.tags?.length > 0 && (
+              {extraTags.length > 0 && (
                 <div className="mt-6 flex flex-wrap gap-2">
 
-                  {product.tags.map((tag) => (
+                  {extraTags.map((tag) => (
                     <span
                       key={tag}
                       className="rounded-md bg-slate-100 px-2.5 py-1 text-[10px] text-slate-500"
@@ -602,13 +603,13 @@ I am interested in this product. Please share availability and further details.`
                       onError={(event) => {
                         event.currentTarget.onerror = null;
                         event.currentTarget.src =
-                          "/assets/images/placeholders/storeLogoPlaceholder.jpeg";
+                          "/assets/images/placeholders/storeLogoPlaceholder.svg";
                       }}
                       className="h-full w-full object-contain p-1"
                     />
                   ) : (
                     <img
-                      src="/assets/images/placeholders/storeLogoPlaceholder.jpeg"
+                      src="/assets/images/placeholders/storeLogoPlaceholder.svg"
                       alt="Store logo unavailable"
                       className="h-full w-full object-contain p-1"
                     />

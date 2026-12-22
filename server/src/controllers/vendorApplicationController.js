@@ -300,6 +300,15 @@ export async function submitApplication(req, res) {
       });
     }
 
+    // Customer enquiries go to WhatsApp, so a store can't work without this number.
+    // Same rule as the store profile (vendorCatalogController).
+    const cleanPhone = typeof phone === "string" ? phone.replace(/[\s-]/g, "") : "";
+    if (!/^\+?[0-9]{10,15}$/.test(cleanPhone)) {
+      return res.status(400).json({
+        message: "Enter your WhatsApp number: 10 to 15 digits, with an optional + at the start.",
+      });
+    }
+
     const email = rawEmail.toLowerCase().trim();
     const code = rawCode.trim();
     const slug = (rawSlug || storeName).toLowerCase().trim().replace(/\s+/g, "-");

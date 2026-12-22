@@ -121,3 +121,23 @@ export function getPanelTitle(pathname) {
   if (!area || !page) return "BharatShopy";
   return `${page.label} · ${area === "admin" ? "Admin" : "Vendor portal"} | BharatShopy`;
 }
+
+const PUBLIC_TITLES = {
+  "/": "BharatShopy | Local shops, farmers and services near you",
+  "/home": "BharatShopy | Local shops, farmers and services near you",
+  "/services": "Services | BharatShopy",
+  "/terms": "Terms & Services | BharatShopy",
+  "/search": "Search | BharatShopy",
+};
+
+/**
+ * The browser tab title for any path. Product and store pages replace it with their own
+ * name once loaded. On a store subdomain only the vendor portal is a panel; /admin there
+ * shows the storefront, so it gets the plain title.
+ */
+export function getPageTitle(pathname, { tenant = false } = {}) {
+  const p = normalise(pathname);
+  if (isPanelPath(p) && !(tenant && getPanelArea(p) === "admin")) return getPanelTitle(p);
+  if (tenant) return "BharatShopy";
+  return PUBLIC_TITLES[p] || "BharatShopy";
+}

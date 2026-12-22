@@ -28,7 +28,7 @@ export default function AdminHome() {
 
   return (
     <>
-      <PageHeader title="Dashboard" description="What needs your attention, and how the marketplace stands." />
+      <PageHeader title="Dashboard" />
       {error && (
         <Notice tone="error" className="mb-6">
           {error}
