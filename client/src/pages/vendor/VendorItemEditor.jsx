@@ -412,7 +412,7 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
               />
             </Field>
           </div>
-          <fieldset id="unit" tabIndex={-1} aria-invalid={Boolean(errors.unit)} aria-describedby={errors.unit ? "unit-error" : undefined}>
+          <fieldset id="unit" tabIndex={-1} className="outline-none" aria-invalid={Boolean(errors.unit)} aria-describedby={errors.unit ? "unit-error" : undefined}>
             <legend className="field-label">Price is per</legend>
             <div className="flex flex-wrap gap-2">
               {[...new Set([...units, form.unit])].filter((u) => u && !isServiceUnitOnProduct(form.listingType, u)).map((u) => (

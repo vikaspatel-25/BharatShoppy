@@ -44,11 +44,17 @@ export const ENTITY_TYPES = {
 /**
  * The configs for every kind of seller a store is, in order and without repeats:
  * store.sellerTypes when set (a store can sell products and services), else its entityType.
+ * When the store's listed items are passed, a kind the store actually lists is added too, so a
+ * store saved as "services" that lists a product also shows a product badge.
  */
-export function getStoreEntityConfigs(store) {
+export function getStoreEntityConfigs(store, products = []) {
   const types = Array.isArray(store?.sellerTypes) && store.sellerTypes.length > 0
-    ? store.sellerTypes
+    ? [...store.sellerTypes]
     : [store?.entityType || store?.storeCategory];
+  const ids = () => types.map((t) => getEntityConfig(t).id);
+  const items = Array.isArray(products) ? products : [];
+  if (items.some((p) => p?.listingType === "product") && !ids().some((id) => id === "shopkeeper" || id === "farmer")) types.push("shopkeeper");
+  if (items.some((p) => p?.listingType === "service") && !ids().includes("service_provider")) types.push("service_provider");
   const seen = new Set();
   return types.map(getEntityConfig).filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)));
 }

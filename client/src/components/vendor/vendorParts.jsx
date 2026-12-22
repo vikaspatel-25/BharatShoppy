@@ -19,11 +19,14 @@ export function PlanBanner({ store, sub, className = "mb-6" }) {
     );
   }
   if (!sub) return null;
+  // The free plan is given once and can't be renewed, so its vendors are asked to choose a paid plan.
+  const free = Boolean(sub.planDetails) && Number(sub.planDetails.discountedPrice) === 0;
+  const cta = free ? "Choose a plan" : "Renew plan";
   if (sub.computedStatus === "expired") {
     return (
       <Notice tone="error" icon={Clock} className={className}>
-        <BannerRow to="/vendor/plan" cta="Renew plan">
-          <strong>Your plan has ended.</strong> Customers can still see your store and WhatsApp number, but your items are hidden until you renew.
+        <BannerRow to="/vendor/plan" cta={cta}>
+          <strong>{free ? "Your free trial has ended." : "Your plan has ended."}</strong> Customers can still see your store and WhatsApp number, but your items are hidden until you {free ? "choose a paid plan" : "renew"}.
         </BannerRow>
       </Notice>
     );
@@ -31,12 +34,12 @@ export function PlanBanner({ store, sub, className = "mb-6" }) {
   if (sub.computedStatus === "active" && sub.isExpiringSoon) {
     return (
       <Notice tone="warn" icon={AlertTriangle} className={className}>
-        <BannerRow to="/vendor/plan" cta="Renew plan">
+        <BannerRow to="/vendor/plan" cta={cta}>
           <strong>
-            Your plan ends in {sub.remainingDays} {sub.remainingDays === 1 ? "day" : "days"}
+            Your {free ? "free trial" : "plan"} ends in {sub.remainingDays} {sub.remainingDays === 1 ? "day" : "days"}
             {sub.expiresAt ? `, on ${formatDisplayDate(sub.expiresAt)}` : ""}.
           </strong>{" "}
-          Renew it to keep your items visible.
+          {free ? "Choose a paid plan to keep your items visible." : "Renew it to keep your items visible."}
         </BannerRow>
       </Notice>
     );

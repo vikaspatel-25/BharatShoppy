@@ -98,6 +98,16 @@ function SearchPage() {
           );
 
           setProductsLoaded(true);
+
+          // The same response has the matching stores. When a search matches stores but no
+          // products (for example a store's name), show the stores instead of "No products found".
+          if (!category && !storesLoaded) {
+            setStores(data.stores || []);
+            setStorePage(data.pagination?.stores?.page || 1);
+            setStoreHasMore(data.pagination?.stores?.hasMore || false);
+            setStoresLoaded(true);
+            if ((data.products || []).length === 0 && (data.stores || []).length > 0) setActiveTab("stores");
+          }
         }
 
         if (activeTab === "stores" && !storesLoaded) {

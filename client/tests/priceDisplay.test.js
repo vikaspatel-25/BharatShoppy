@@ -23,6 +23,15 @@ describe("AUD1: price display", () => {
     assert.equal(getPriceText({ min: 50, unit: "kg" }), "₹50 per kg");
   });
 
+  it("hides a service-only unit on an item saved as a product, but keeps it on services and older items", () => {
+    const p = { min: 3000, max: 6500, unit: "hour" };
+    assert.equal(getPriceInfo(p, "product").unit, null);
+    assert.equal(getPriceText(p, "product"), "₹3,000 (MRP ₹6,500)");
+    assert.equal(getPriceInfo(p, "service").unit, "hour");
+    assert.equal(getPriceInfo(p).unit, "hour");
+    assert.equal(getPriceInfo({ min: 900, unit: "day" }, "product").unit, "day");
+  });
+
   it("handles a missing price", () => {
     assert.equal(getPriceInfo(null).price, null);
     assert.equal(getPriceText(undefined), "Price on request");

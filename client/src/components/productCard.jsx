@@ -19,6 +19,7 @@ function ProductCard({
     shortDescription,
     images,
     price,
+    listingType,
     attributes,
     store,
   } = product;
@@ -26,7 +27,7 @@ function ProductCard({
   const [imageError, setImageError] = useState(false);
 
   const image = images?.[0];
-  const priceInfo = getPriceInfo(price);
+  const priceInfo = getPriceInfo(price, listingType);
 
   const attributeEntries = Object.entries(attributes || {}).slice(0, 2);
 

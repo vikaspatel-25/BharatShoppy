@@ -128,6 +128,11 @@ describe("Entity Types & Metadata Config Tests", () => {
     assert.deepEqual(ids({ sellerTypes: ["shopkeeper", "service_provider"], entityType: "service_provider" }), ["Local Store", "Services"]);
     assert.deepEqual(ids({ sellerTypes: [], entityType: "farmer" }), ["Direct from Farm"]);
     assert.deepEqual(ids({ sellerTypes: ["farmer", "farmer"] }), ["Direct from Farm"]);
+    // A services store that lists a product also gets a product badge
+    const listed = getStoreEntityConfigs({ sellerTypes: ["service_provider"] }, [{ listingType: "product" }]).map((c) => c.badgeLabel);
+    assert.deepEqual(listed, ["Services", "Local Store"]);
+    const farm = getStoreEntityConfigs({ sellerTypes: ["farmer"] }, [{ listingType: "product" }]).map((c) => c.badgeLabel);
+    assert.deepEqual(farm, ["Direct from Farm"]);
   });
 
   it("infers service provider from repair or services categories", () => {

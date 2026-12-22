@@ -117,14 +117,15 @@ function Store({ isolated = false, tenantSubdomain = null }) {
     null;
 
   const [store, setStore] = useState(null);
-  useEffect(() => {
-    if (store?.storeName) document.title = `${store.storeName} | BharatShopy`;
-  }, [store]);
   const [products, setProducts] = useState([]);
   const [defaultProducts, setDefaultProducts] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  useEffect(() => {
+    if (store?.storeName) document.title = `${store.storeName} | BharatShopy`;
+    else if (error) document.title = "Store not found | BharatShopy";
+  }, [store, error]);
 
   const [productSearch, setProductSearch] = useState("");
   const [productSearchLoading, setProductSearchLoading] = useState(false);
@@ -388,7 +389,7 @@ function Store({ isolated = false, tenantSubdomain = null }) {
     );
   }
 
-  const entityConfigs = getStoreEntityConfigs(store);
+  const entityConfigs = getStoreEntityConfigs(store, defaultProducts);
   const galleryImages =
     store.images?.length > 0 ? store.images : [store.logo].filter(Boolean);
 

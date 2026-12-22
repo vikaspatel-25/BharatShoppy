@@ -155,7 +155,7 @@ export default function VendorPlan() {
               <FormSection
                 id="choose"
                 step={1}
-                title={sub?.plan ? "Renew or change your plan" : "Choose a plan"}
+                title={sub?.plan && !isFree(sub.planDetails) ? "Renew or change your plan" : "Choose a plan"}
                 description="You pay the BharatShopy team directly. Nothing is charged on this site."
               >
                 {plansError && <Notice tone="error">{plansError}</Notice>}

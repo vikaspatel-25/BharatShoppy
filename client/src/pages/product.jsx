@@ -110,7 +110,7 @@ function Product() {
   }
 
   function getPriceText() {
-    return formatPriceText(product.price);
+    return formatPriceText(product.price, product.listingType);
   }
 
   function openWhatsApp() {
@@ -228,7 +228,7 @@ I am interested in this product. Please share availability and further details.`
     product.attributes || {}
   );
 
-  const priceInfo = getPriceInfo(product.price);
+  const priceInfo = getPriceInfo(product.price, product.listingType);
   // Tags that repeat the category or sub-category chips above are not shown twice.
   const shownChips = [product.category, product.subCategory].filter(Boolean).map((c) => String(c).toLowerCase());
   const extraTags = (product.tags || []).filter((tag) => !shownChips.includes(String(tag).toLowerCase()));

@@ -296,7 +296,7 @@ export function getUploadAllowance(store, activeCount = 0, now = new Date()) {
     current = (status === "active" || status === "trial") && !(ends && !Number.isNaN(ends.getTime()) && ends <= now);
   }
   if (!current) {
-    return { ...base, allowed: false, reason: "plan_ended", message: "Your plan has ended. Renew it to add items or switch them back on." };
+    return { ...base, allowed: false, reason: "plan_ended", message: "Your plan has ended. Renew it or choose a paid plan to add items or switch them back on." };
   }
   if (used >= limit) {
     return { ...base, allowed: false, reason: "quota_full", message: `You've used all ${limit} items on your plan. Switch off an item or move to a bigger plan to add more.` };
