@@ -6,6 +6,9 @@ export default function Terms() {
   return (
     <div className="min-h-screen bg-stone-50">
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+        <Link to="/" className="mb-6 block w-fit" aria-label="BharatShopy home">
+          <img src="/brand/bharatshopy-wordmark.png" alt="" width="166" height="36" className="h-9 w-auto" />
+        </Link>
         <Link to="/" className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
           <ArrowLeft size={16} aria-hidden="true" />
           Back to BharatShopy

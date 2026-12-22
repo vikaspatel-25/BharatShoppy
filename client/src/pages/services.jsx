@@ -124,6 +124,7 @@ export default function Services() {
       </main>
       <footer className="border-t border-slate-200 bg-slate-50 py-6 text-center text-xs text-slate-500">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-4 px-4">
+          <img src="/brand/bharatshopy-logo.png" alt="BharatShopy" width="138" height="38" className="h-[38px] w-auto" loading="lazy" />
           <span>&copy; {new Date().getFullYear()} BharatShopy</span>
           <Link to="/" className="hover:text-slate-800 hover:underline">Marketplace</Link>
           <Link to="/vendor/apply" className="hover:text-slate-800 hover:underline">Sell on BharatShopy</Link>

@@ -156,12 +156,10 @@ export function Modal({ title, subtitle, icon: Icon, onClose, children, footer, 
 export function BrandMark({ className = "", href = "/", subtitle }) {
   return (
     <a href={href} className={`inline-flex items-center gap-2.5 ${className}`} aria-label="BharatShopy home">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-700 text-base font-extrabold text-white" aria-hidden="true">
-        B
-      </span>
+      <img src="/brand/bharatshopy-mark.png" alt="" width="40" height="40" className="size-10 shrink-0 object-contain" />
       <span className="leading-tight">
-        <span className="block text-base font-extrabold tracking-tight text-stone-900">
-          Bharat<span className="text-brand-700">Shopy</span>
+        <span className="block text-base font-extrabold tracking-tight">
+          <span className="text-blue-900">Bharat</span><span className="text-brand-600">Shopy</span>
         </span>
         {subtitle && <span className="block text-xs text-stone-500">{subtitle}</span>}
       </span>

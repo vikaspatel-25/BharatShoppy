@@ -20,21 +20,11 @@ function Header() {
           className="flex h-full shrink-0 cursor-pointer items-center transition-opacity hover:opacity-90 sm:w-44"
           aria-label="BharatShopy Home"
         >
-          {/* Mobile Logo: Brand Icon */}
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-base font-black text-white shadow-xs sm:hidden">
-            B
-          </div>
+          {/* Mobile Logo: cart mark */}
+          <img src="/brand/bharatshopy-mark.png" alt="" width="40" height="40" className="h-10 w-10 object-contain sm:hidden" />
 
-          {/* Desktop Logo: Icon + Wordmark */}
-          <div className="hidden items-center gap-2 sm:flex">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-orange-500 to-amber-600 text-sm font-black text-white shadow-xs">
-              B
-            </div>
-            <span className="text-xl font-bold tracking-tight">
-              <span className="text-orange-500">Bharat</span>
-              <span className="text-blue-900">Shopy</span>
-            </span>
-          </div>
+          {/* Desktop Logo: full wordmark */}
+          <img src="/brand/bharatshopy-wordmark.png" alt="" width="176" height="38" className="hidden h-[38px] w-auto max-w-full object-contain sm:block" />
         </button>
 
        
