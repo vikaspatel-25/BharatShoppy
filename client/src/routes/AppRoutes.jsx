@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Header from "../components/layout/header/header.jsx";
+import SiteFooter from "../components/layout/SiteFooter.jsx";
 import { getTenantSubdomain } from "../lib/domainUtils.js";
 import { getPageTitle, isPanelPath } from "./panelRoutes.js";
 import { LoadingState } from "../components/panel/ui.jsx";
@@ -13,6 +14,7 @@ const Terms = lazy(() => import("../pages/Terms.jsx"));
 const Product = lazy(() => import("../pages/product.jsx"));
 const Store = lazy(() => import("../pages/store.jsx"));
 const Search = lazy(() => import("../pages/search.jsx"));
+const Sell = lazy(() => import("../pages/Sell.jsx"));
 const VendorLogin = lazy(() => import("../pages/VendorLogin.jsx"));
 const VendorApply = lazy(() => import("../pages/VendorApply.jsx"));
 const AdminLogin = lazy(() => import("../pages/AdminLogin.jsx"));
@@ -96,6 +98,7 @@ function AppRoutes() {
           <Route path="/services" element={<Services />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/search" element={<Search />} />
+          <Route path="/sell" element={<Sell />} />
           <Route path="/product/:productId" element={<Product />} />
           <Route path="/store/:storeId" element={<Store />} />
           <Route path="/shop/:storeId" element={<Store isolated={true} />} />
@@ -117,6 +120,8 @@ function AppRoutes() {
 
           <Route path="*" element={<NotFound />} />
         </Routes>
+        {/* Inside Suspense, so the footer doesn't jump up while a page is still loading */}
+        {!isPanelPath(pathname) && <SiteFooter />}
       </Suspense>
     </>
   );

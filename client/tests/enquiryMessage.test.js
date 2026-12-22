@@ -101,3 +101,25 @@ describe("WhatsApp Enquiry Message Generator Tests", () => {
     assert.ok(msg.includes("NEW PRODUCT & SERVICE INQUIRY VIA BHARATSHOPY"));
   });
 });
+
+import { buildSingleEnquiryMessage } from "../src/lib/enquiryMessage.js";
+
+describe("GRW1: single-item WhatsApp enquiry", () => {
+  const store = { storeName: "FixPro", entityType: "shopkeeper" };
+
+  it("includes the item's link and price, and says product for a product", () => {
+    const msg = buildSingleEnquiryMessage(store, { productName: "Kurta", listingType: "product" }, { priceText: "₹1,299", pageUrl: "https://www.bharatshopy.com/product/p1" });
+    assert.match(msg, /Hello FixPro, I found this product on BharatShopy\./);
+    assert.match(msg, /Product: Kurta/);
+    assert.match(msg, /Price: ₹1,299/);
+    assert.match(msg, /Link: https:\/\/www\.bharatshopy\.com\/product\/p1/);
+    assert.doesNotMatch(msg, /\n\n\n/);
+  });
+
+  it("says service for a service listing, and for items of a service provider with no type", () => {
+    assert.match(buildSingleEnquiryMessage(store, { productName: "AC repair", listingType: "service" }), /this service/);
+    const msg = buildSingleEnquiryMessage({ ...store, entityType: "service_provider" }, { productName: "CCTV install" });
+    assert.match(msg, /Service: CCTV install/);
+    assert.doesNotMatch(msg, /Price:|Link:/);
+  });
+});

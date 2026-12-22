@@ -5,6 +5,7 @@
  */
 
 import { PRODUCT_CATEGORIES, SERVICE_CATEGORY_NAMES } from "./categories.js";
+import { hoursToForm, hoursToPayload, validateHours } from "./businessHours.js";
 
 export const UNIT_PRESETS = {
   shopkeeper: ["piece", "set", "pair", "meter", "pack"],
@@ -362,6 +363,7 @@ export function storeToProfileForm(store) {
     city: store?.address?.city || store?.city || "",
     state: store?.address?.state || store?.state || "",
     metadata: store?.metadata && typeof store.metadata === "object" ? store.metadata : {},
+    hours: hoursToForm(store?.businessHours),
   };
 }
 
@@ -375,6 +377,8 @@ export function validateProfileForm(form) {
   const wa = String(form.whatsapp || "").replace(/[\s-]/g, "");
   if (!wa) errors.whatsapp = "Enter the WhatsApp number customers should message.";
   else if (!PHONE.test(wa)) errors.whatsapp = "Enter 10 to 15 digits, with an optional + at the start.";
+  const hoursError = validateHours(form.hours);
+  if (hoursError) errors.hours = hoursError;
   return errors;
 }
 
@@ -389,6 +393,8 @@ export function buildProfilePayload(form) {
     contact: { phone: String(form.phone || "").trim(), whatsapp: String(form.whatsapp || "").trim() },
     address: { area: String(form.area || "").trim(), city: String(form.city || "").trim(), state: String(form.state || "").trim() },
     metadata: form.metadata || {},
+    // Only sent when the form carries hours, so a caller without them never clears a store's hours
+    ...(form.hours ? { businessHours: hoursToPayload(form.hours) } : {}),
   };
 }
 
@@ -400,6 +406,7 @@ export function profileErrorField(message) {
   if (m.includes("phone")) return "phone";
   if (m.includes("entitytype")) return "entityType";
   if (m.includes("description")) return "description";
+  if (m.includes("business hours")) return "hours";
   return null;
 }
 
