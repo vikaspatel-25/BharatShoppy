@@ -23,6 +23,22 @@ Phase `PANELS`. Read "Panel rebuild" in `CLAUDE.md` first, then the task prompts
 
 ## Entries
 
+### 2026-12-22 GRW1 help shoppers enquire and sellers join (Claude, owner-requested)
+- Branch: `fix/GRW1-client-growth`, from `fix/AUD1-site-audit-fixes` (`e134fcf`). One code commit plus this record. Pushed at the owner's request; not merged into `main` and not deployed.
+- Source: a review of the site from the client's side (shoppers sending enquiries, sellers joining), compared with NetZeroMart's public pages. The owner said to implement it directly, without Gemini.
+- Changed:
+  - **Home intro:** a short visible `h1` ("Local shops, farmers and services near you") with three steps and a "Sell on BharatShopy" link. It replaces AUD1's screen-reader-only `h1`, so the page keeps one.
+  - **Product WhatsApp message:** new `buildSingleEnquiryMessage` in `enquiryMessage.js`. It includes the item's link (the old message sent only the product ID) and says "service" for service listings.
+  - **Share button** on product pages: the share sheet on phones, otherwise the link is copied (`lib/shareLink.js`).
+  - **More from this store:** up to 8 other items, loaded from the public store route, so the hidden, inactive and expired-store rules already apply. Opening one scrolls to the top.
+  - **One footer:** `components/layout/SiteFooter.jsx`, rendered by `AppRoutes` on every public marketplace page (not panels, sign-in or store subdomains). The copies in `home.jsx` and `services.jsx` were removed. The product, store and search pages had no footer before.
+  - **`/sell` page:** what a seller gets, four steps (apply, approval with the free 30-day Starter plan, add items, enquiries on WhatsApp), and the switched-on plans from `/api/subscription/plans`, with limit lines from `planFeatureLines`. Payment is described as offline with team activation. A test checks the page against `BANNED_PLAN_WORDS`.
+  - **Header:** "For sellers" goes to `/sell` and now shows on every screen size (icon only on phones). It was hidden below the `lg` breakpoint.
+  - **Opening hours:** the store page showed `businessHours`, but the vendor form had no field, so every real store said "not specified". `/vendor/store` now has a section to switch hours on, with open/closed and times per day. The server (`server/src/lib/businessHours.js`) now validates hours, which were stored unchecked before: known days only, HH:MM, close after open, `{ closed: true }` for closed days, extra fields dropped, and `null` removes them.
+- Verified on the rebased branch: server tests 356/356, client tests 123/123, client lint 0 errors (warnings only, none in changed files), client build passes with a separate `Sell` chunk.
+- Not verified: nothing was opened in a browser. Not checked: the home intro and header on a phone, the share sheet on a real phone, the hours form with the keyboard and a screen reader, and `/sell` with plans from the live database.
+- Note: this work was done in a separate worktree (`../BharatShoppy-GRW1`) because another session was editing the main checkout at the same time.
+
 ### 2026-12-22 AUD1 site audit fixes (Claude, owner-requested)
 - Branch: `fix/AUD1-site-audit-fixes`, from `fix/brand-logo` (`d67f6e4`). One commit; see `git log` on the branch. Pushed at the owner's request.
 - Source: a browser audit of every public, vendor and admin page on 2026-12-22, run on local dev servers against the Atlas database with sign-in codes logged locally. Only sign-ins were made; no data was changed.
