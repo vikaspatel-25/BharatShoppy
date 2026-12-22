@@ -396,7 +396,7 @@ function Store({ isolated = false, tenantSubdomain = null }) {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-28">
       {/* 1. TOP BREADCRUMB & ENQUIRY BAG BAR */}
-      <div className="static sm:sticky sm:top-16 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+      <div className="static sm:sticky sm:top-[72px] z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-12 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           {/* Breadcrumb / Store Identity */}
           <div className="flex items-center gap-2 min-w-0 text-xs text-slate-500">

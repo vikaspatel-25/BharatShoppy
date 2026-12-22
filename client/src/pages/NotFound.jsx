@@ -1,8 +1,13 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { SearchX } from "lucide-react";
 
 /** Shown for any address the marketplace doesn't have. */
 export default function NotFound() {
+  useEffect(() => {
+    document.title = "Page not found | BharatShopy";
+  }, []);
+
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center px-4 py-16 text-center">
       <span className="flex size-14 items-center justify-center rounded-full bg-slate-100 text-slate-500">

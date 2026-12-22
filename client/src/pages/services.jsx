@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { LoaderCircle, Wrench } from "lucide-react";
 import ProductCard from "@/components/productCard";
 import { getProducts } from "@/services/productService";
@@ -108,6 +109,10 @@ export default function Services() {
             <h2 className="mt-4 text-sm font-semibold text-slate-800">
               No services listed{selectedCategory ? ` in ${selectedCategory}` : selectedLocation ? ` in ${selectedLocation.city}` : ""} yet
             </h2>
+            <p className="mt-1 text-sm text-slate-500">Try another category or location.</p>
+            <Link to="/sell" className="mt-4 text-sm font-semibold text-orange-700 hover:text-orange-800">
+              Offer a service? Sell on BharatShopy &rarr;
+            </Link>
           </div>
         ) : (
           <section className="mt-6">

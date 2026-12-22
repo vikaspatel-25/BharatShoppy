@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { buildEnquiryMessage } from "@/hooks/useStoreCart";
 import { getProductFallbackImage } from "@/lib/imageFallback";
+import { getPriceInfo } from "@/lib/priceDisplay";
 
 function WhatsAppIcon({ className = "h-5 w-5" }) {
   return (
@@ -173,7 +174,7 @@ function StoreCartDrawer({
               <div className="flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-xs text-blue-900">
                 <Sparkles className="h-4 w-4 shrink-0 text-blue-600 mt-0.5" />
                 <p className="leading-5">
-                  Select your items and click <strong>&ldquo;Send WhatsApp Enquiry&rdquo;</strong> to contact <strong>{store?.storeName}</strong> directly with a structured summary!
+                  Send this list to <strong>{store?.storeName}</strong> in one WhatsApp message.
                 </p>
               </div>
 
@@ -185,7 +186,7 @@ function StoreCartDrawer({
                 <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
                   {cart.map(({ product, quantity }) => {
                     const minPrice = product.price?.min || 0;
-                    const unit = product.price?.unit || "piece";
+                    const unit = getPriceInfo(product.price, product.listingType).unit || "piece";
                     const itemSubtotal = minPrice * quantity;
                     const image = product.images?.[0];
 
@@ -295,14 +296,14 @@ function StoreCartDrawer({
                   htmlFor="enquiryNote"
                   className="block text-xs font-semibold text-slate-700"
                 >
-                  Custom Request or Note for Store (Optional)
+                  Note for the seller (optional)
                 </label>
                 <textarea
                   id="enquiryNote"
                   rows={2}
                   value={userNote}
                   onChange={(e) => setUserNote(e.target.value)}
-                  placeholder="e.g. Any special size/color requirement, preferred pickup time, or home delivery query..."
+                  placeholder="e.g. size or colour, pickup time, home delivery"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-slate-300 focus:bg-white focus:ring-2 focus:ring-slate-100"
                 />
               </div>
@@ -316,7 +317,7 @@ function StoreCartDrawer({
                 >
                   <span className="flex items-center gap-1.5">
                     <MessageSquare className="h-3.5 w-3.5 text-slate-500" />
-                    Preview Structured Message
+                    Preview message
                   </span>
                   <span className="text-[11px] text-blue-600 font-semibold">
                     {showPreview ? "Hide" : "Show"}
@@ -340,10 +341,10 @@ function StoreCartDrawer({
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-slate-500">
-                  Total Estimated Value ({totalCount} items)
+                  Estimated total ({totalCount} {totalCount === 1 ? "item" : "items"})
                 </p>
                 <p className="text-[10px] text-slate-400">
-                  *Final price & store discounts confirmed via chat
+                  The seller confirms the final price.
                 </p>
               </div>
               <div className="text-right">

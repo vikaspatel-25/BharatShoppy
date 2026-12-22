@@ -141,18 +141,22 @@ export default function Sell() {
               {plans.map((plan) => {
                 const price = Number(plan.discountedPrice) || 0;
                 const original = Number(plan.originalPrice) || 0;
+                // The free plan is given once on approval; "Free" next to "Free Trial" and "Basic" said the same thing three times.
+                const free = price === 0;
+                const badge = free ? "Given on approval" : plan.badge;
+                const cycle = free ? "for 30 days" : plan.billingCycle?.toLowerCase();
                 return (
                   <li key={plan.planId} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-semibold text-slate-900">{plan.name}</h3>
-                      {plan.badge && (
-                        <span className="shrink-0 rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700">{plan.badge}</span>
+                      {badge && (
+                        <span className="shrink-0 rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700">{badge}</span>
                       )}
                     </div>
                     <p className="mt-3 flex flex-wrap items-baseline gap-2">
                       <span className="text-3xl font-extrabold text-[#0f2747]">{formatRupees(price)}</span>
                       {original > price && <s className="text-sm text-slate-400">{formatRupees(original)}</s>}
-                      {plan.billingCycle && <span className="text-xs text-slate-500">{plan.billingCycle}</span>}
+                      {cycle && <span className="text-xs text-slate-500">{cycle}</span>}
                     </p>
                     <ul className="mt-4 space-y-2">
                       {planFeatureLines(plan).map((line) => (

@@ -319,7 +319,7 @@ function Product() {
             {/* Images */}
             <div className="border-b border-slate-200 lg:border-b-0 lg:border-r">
 
-              <div className="flex min-h-[360px] items-center justify-center bg-slate-50 p-5 sm:min-h-[480px] sm:p-8">
+              <div className="flex min-h-[260px] items-center justify-center bg-white p-5 sm:min-h-[420px] sm:p-8">
                 {selectedImageUrl &&
                 !imageErrors[selectedImage] ? (
                   <img
@@ -328,7 +328,7 @@ function Product() {
                     onError={() =>
                       handleImageError(selectedImage)
                     }
-                    className="h-full max-h-[440px] w-full object-contain"
+                    className="h-auto max-h-[280px] w-auto max-w-full object-contain sm:max-h-[360px]"
                   />
                 ) : (
                   <img
@@ -337,7 +337,7 @@ function Product() {
                       product.category
                     )}
                     alt="Product image unavailable"
-                    className="h-full max-h-[440px] w-full object-contain"
+                    className="h-auto max-h-[280px] w-auto max-w-full object-contain sm:max-h-[360px]"
                   />
                 )}
               </div>

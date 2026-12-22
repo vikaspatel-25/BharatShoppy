@@ -58,3 +58,28 @@ describe("Location Controller Tests", () => {
     });
   });
 });
+
+describe("AUD1: seller cities in location search", () => {
+  it("adds a store's city that the fixed list lacks, ranks seller cities first, and lists them for an empty search", async () => {
+    const { default: mongoose } = await import("mongoose");
+    const previous = mongoose.connection.db;
+    mongoose.connection.db = {
+      collection(name) {
+        if (name === "locations") return { find: () => ({ toArray: async () => [{ id: "loc_1", city: "Khandwa", state: "Madhya Pradesh", displayName: "Khandwa, Madhya Pradesh" }] }) };
+        if (name === "stores") return { aggregate: () => ({ toArray: async () => [{ _id: "khargone", city: "Khargone", state: "Madhya Pradesh", stores: 2 }] }) };
+        throw new Error(name);
+      },
+    };
+    try {
+      let out;
+      const res = { json: (d) => (out = d) };
+      await searchLocations({ query: { q: "kh" } }, res);
+      assert.deepEqual(out.map((l) => l.city), ["Khargone", "Khandwa"]);
+      assert.equal(out[0].displayName, "Khargone, Madhya Pradesh");
+      await searchLocations({ query: { q: "", withSellers: "1" } }, res);
+      assert.deepEqual(out.map((l) => l.city), ["Khargone"]);
+    } finally {
+      mongoose.connection.db = previous;
+    }
+  });
+});

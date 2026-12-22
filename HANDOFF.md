@@ -641,3 +641,14 @@ Phase `PANELS`. Read "Panel rebuild" in `CLAUDE.md` first, then the task prompts
 - Required changes: See Batch 1.
 - Checked: Server code; the vendor and subscription client code; `npm test` in both packages (35 server and 37 client tests passed); client lint (warnings only); client build; `npm audit --omit=dev`; local tests of the JSON body limit, the soft-delete filter and tenant detection.
 - Not checked: Production, the real database, Atlas backups, Vercel settings, CI results, and full browser testing. `store.jsx`, `product.jsx`, `home.jsx` and `search.jsx` were only searched, not read in full.
+
+## AUD2: Presentable public site (2026-12-22)
+Owner asked Claude to check the live site as a shopper on desktop and phone and fix what looks wrong, without waiting for approval. Branch `fix/AUD2-presentable`.
+- The header and the sign-in and panel pages show the full logo with the "Only for Make in India" tagline. On phones, the search moves to its own row under the logo. Logo images were remade from the original high-resolution file.
+- The product page shows photos at their real size or smaller, so small photos are no longer stretched and blurred.
+- The Enquiry Bag showed "per hour" for a product; it now uses the same unit rule as the rest of the site. Its wording is shorter.
+- Product cards are real links (keyboard, open in new tab). The store name on cards is orange, not purple.
+- Location search also lists the cities where stores are (`Khargone` and `Dr. Ambedkar Nagar` were missing), and the picker lists them when it opens. On phones the location button shows the chosen city.
+- The 404 page has a title. The Sell page no longer says "Free / Free Trial / Basic" for the free plan. The empty Services page links to Sell.
+- Checks: server 357/357, client 125/125, lint exit 0, build passed. Browser walk-through at 1366px and 390px against the real database with every write blocked: no console errors apart from expected 401s and 404s, and no horizontal scroll.
+- Not checked: a real phone, and live data after deploy.

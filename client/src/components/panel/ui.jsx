@@ -152,17 +152,18 @@ export function Modal({ title, subtitle, icon: Icon, onClose, children, footer, 
   );
 }
 
-/** BharatShopy name lockup used in the sidebar and on sign-in pages. */
+/** The BharatShopy logo with its tagline, used in the panel sidebar and on sign-in pages. */
 export function BrandMark({ className = "", href = "/", subtitle }) {
   return (
-    <a href={href} className={`inline-flex items-center gap-2.5 ${className}`} aria-label="BharatShopy home">
-      <img src="/brand/bharatshopy-mark.png" alt="" width="40" height="40" className="size-10 shrink-0 object-contain" />
-      <span className="leading-tight">
-        <span className="block text-base font-extrabold tracking-tight">
-          <span className="text-blue-900">Bharat</span><span className="text-brand-600">Shopy</span>
-        </span>
-        {subtitle && <span className="block text-xs text-stone-500">{subtitle}</span>}
-      </span>
+    <a href={href} className={`inline-flex flex-col items-start justify-center ${className}`} aria-label="BharatShopy home">
+      <img
+        src="/brand/bharatshopy-logo.png"
+        alt=""
+        width="578"
+        height="160"
+        className={`w-auto object-contain ${subtitle ? "h-9" : "h-11"}`}
+      />
+      {subtitle && <span className="mt-0.5 pl-1 text-[11px] font-medium leading-none text-stone-500">{subtitle}</span>}
     </a>
   );
 }

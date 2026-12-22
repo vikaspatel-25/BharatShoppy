@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Plus, Minus, Check } from "lucide-react";
 import { getProductFallbackImage } from "@/lib/imageFallback";
 import { getPriceInfo } from "@/lib/priceDisplay";
@@ -11,8 +11,6 @@ function ProductCard({
   onAddToCart,
   onUpdateQuantity,
 }) {
-  const navigate = useNavigate();
-
   const {
     _id,
     productName,
@@ -30,10 +28,6 @@ function ProductCard({
   const priceInfo = getPriceInfo(price, listingType);
 
   const attributeEntries = Object.entries(attributes || {}).slice(0, 2);
-
-  function handleClick() {
-    navigate(`/product/${_id}`);
-  }
 
   function handleAdd(e) {
     e.stopPropagation();
@@ -63,8 +57,7 @@ function ProductCard({
 
   return (
     <article
-      onClick={handleClick}
-      className="group relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_5px_16px_rgba(15,23,42,0.07)]"
+      className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_5px_16px_rgba(15,23,42,0.07)]"
     >
       {/* Product Image */}
       <div className="relative flex h-36 sm:h-44 w-full items-center justify-center overflow-hidden bg-slate-50">
@@ -94,12 +87,18 @@ function ProductCard({
       {/* Product Information */}
       <div className="flex flex-1 flex-col p-2.5 sm:p-3.5">
         <h2 className="line-clamp-2 min-h-[34px] sm:min-h-[44px] text-xs sm:text-[15px] font-semibold leading-4 sm:leading-5 text-slate-900">
-          {productName}
+          {/* The link covers the whole card, so the card opens the item and works with the keyboard and "open in new tab". */}
+          <Link
+            to={`/product/${_id}`}
+            className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-blue-500"
+          >
+            {productName}
+          </Link>
         </h2>
 
         {/* Store */}
         {store?.storeName && (
-          <p className="mt-0.5 sm:mt-1 truncate text-[10px] sm:text-[11px] font-medium text-purple-700">
+          <p className="mt-0.5 sm:mt-1 truncate text-[10px] sm:text-[11px] font-medium text-orange-700">
             {store.storeName}
           </p>
         )}
@@ -146,7 +145,7 @@ function ProductCard({
             </div>
 
             {showCartAction && (
-              <div className="w-full sm:w-auto shrink-0" onClick={(e) => e.stopPropagation()}>
+              <div className="relative z-10 w-full sm:w-auto shrink-0">
                 {cartQuantity === 0 ? (
                   <button
                     type="button"

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, MapPin, Search, X } from "lucide-react";
 import { useLocation } from "@/context/locationContext";
-import { searchLocations } from "@/services/locationService";
+import { getSellerCities, searchLocations } from "@/services/locationService";
 
 function LocationSelector() {
   const [locationOpen, setLocationOpen] = useState(false);
   const [locationQuery, setLocationQuery] = useState("");
   const [locationResults, setLocationResults] = useState([]);
   const [locationLoading, setLocationLoading] = useState(false);
+  const [sellerCities, setSellerCities] = useState(null);
 
   const { selectedLocation, setSelectedLocation } = useLocation();
 
@@ -63,6 +64,12 @@ function LocationSelector() {
 
   function toggleLocation() {
     setLocationOpen((current) => !current);
+    if (sellerCities === null) {
+      setSellerCities([]);
+      getSellerCities()
+        .then((cities) => setSellerCities(Array.isArray(cities) ? cities : []))
+        .catch(() => setSellerCities([]));
+    }
   }
 
   function selectLocation(location) {
@@ -117,9 +124,12 @@ function LocationSelector() {
             ? `Selected location: ${selectedLocation.city}`
             : "All locations"
         }
-        className="flex h-10 w-9 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 md:hidden"
+        className="flex h-10 min-w-9 items-center justify-center gap-1 rounded-xl px-1.5 text-slate-600 transition-colors hover:bg-slate-100 md:hidden"
       >
-        <MapPin className="h-[18px] w-[18px]" />
+        <MapPin className="h-[18px] w-[18px] shrink-0" />
+        {selectedLocation?.city && (
+          <span className="max-w-20 truncate text-xs font-semibold text-slate-800">{selectedLocation.city}</span>
+        )}
       </button>
 
       {/* Location Panel */}
@@ -193,6 +203,28 @@ function LocationSelector() {
           >
             All locations
           </button>
+
+          {/* Cities with sellers, before the shopper types */}
+          {!locationQuery && sellerCities?.length > 0 && (
+            <div className="mt-2 border-t border-slate-100 pt-2">
+              <p className="px-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Cities with sellers
+              </p>
+              {sellerCities.map((location) => (
+                <button
+                  key={location.id}
+                  type="button"
+                  onClick={() => selectLocation(location)}
+                  className={`mt-1 w-full rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-slate-50 ${
+                    selectedLocation?.city === location.city ? "bg-orange-50 text-orange-800" : "text-slate-700"
+                  }`}
+                >
+                  {location.city}
+                  {location.state && <span className="ml-1.5 text-xs font-normal text-slate-400">{location.state}</span>}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Search Results */}
           {locationQuery && (
