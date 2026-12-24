@@ -7,7 +7,7 @@ import { AUDIT_ACTIONS, auditActionLabel, detailValue, humaniseKey, targetTypeLa
 import { formatDisplayDateTime } from "@/lib/formatDate";
 
 const PAGE_SIZE = 25;
-const TARGET_TYPES = ["application", "store", "vendor", "listing", "plan"];
+const TARGET_TYPES = ["application", "store", "vendor", "listing", "plan", "banner"];
 
 export default function AdminAuditLog() {
   const [action, setAction] = useState("all");

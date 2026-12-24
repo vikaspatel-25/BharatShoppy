@@ -12,10 +12,21 @@ import { toMessage } from "@/lib/formatDate";
  */
 export async function uploadProductPhotos(files, { storeId, onProgress } = {}) {
   if (!storeId) throw new Error("Your store could not be found. Refresh the page and try again.");
+  return uploadImages(files, { signUrl: `/api/vendor/store/${encodeURIComponent(storeId)}/media/sign`, maxSize: 1200, onProgress });
+}
+
+/** Uploads one home page banner photo (admin only). Kept wider than item photos, because it spans the page. */
+export async function uploadBannerPhoto(file, { onProgress } = {}) {
+  const [asset] = await uploadImages([file], { signUrl: "/api/admin/banners/media/sign", maxSize: 1920, onProgress });
+  if (!asset) throw new Error("Choose a JPG, PNG or WebP photo.");
+  return asset;
+}
+
+async function uploadImages(files, { signUrl, maxSize, onProgress }) {
   const list = Array.from(files || []).filter((f) => f && typeof f.type === "string" && f.type.startsWith("image/"));
   if (list.length === 0) return [];
 
-  const signRes = await apiFetch(`/api/vendor/store/${encodeURIComponent(storeId)}/media/sign`, { method: "POST" });
+  const signRes = await apiFetch(signUrl, { method: "POST" });
   if (!signRes.ok) {
     const body = await signRes.json().catch(() => ({}));
     throw new Error(toMessage(body, "Photo upload isn't available right now. Try again later."));
@@ -25,7 +36,7 @@ export async function uploadProductPhotos(files, { storeId, onProgress } = {}) {
   const uploaded = [];
   for (let i = 0; i < list.length; i += 1) {
     onProgress?.({ index: i, total: list.length, percent: 0 });
-    const dataUrl = await compressImage(list[i], { maxWidth: 1200, maxHeight: 1200, quality: 0.82 });
+    const dataUrl = await compressImage(list[i], { maxWidth: maxSize, maxHeight: maxSize, quality: 0.82 });
     if (!dataUrl) continue;
 
     const form = new FormData();

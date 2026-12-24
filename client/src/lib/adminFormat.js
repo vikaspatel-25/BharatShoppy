@@ -63,13 +63,17 @@ export const AUDIT_ACTIONS = {
   "category.create": { label: "Added category", tone: "success" },
   "category.update": { label: "Updated category", tone: "info" },
   "category.delete": { label: "Deleted category", tone: "danger" },
+  "banner.create": { label: "Added banner", tone: "success" },
+  "banner.update": { label: "Edited banner", tone: "info" },
+  "banner.reorder": { label: "Reordered banners", tone: "info" },
+  "banner.delete": { label: "Deleted banner", tone: "danger" },
 };
 
 export function auditActionLabel(action) {
   return AUDIT_ACTIONS[action] || { label: String(action || "Unknown action").replace(/[._]/g, " "), tone: "neutral" };
 }
 
-const TARGET_LABELS = { application: "Application", plan_request: "Plan request", store: "Store", vendor: "Vendor", listing: "Listing", product: "Listing", plan: "Plan", category: "Category" };
+const TARGET_LABELS = { application: "Application", plan_request: "Plan request", store: "Store", vendor: "Vendor", listing: "Listing", product: "Listing", plan: "Plan", category: "Category", banner: "Banner" };
 
 export function targetTypeLabel(type) {
   return TARGET_LABELS[type] || String(type || "");

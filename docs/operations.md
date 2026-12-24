@@ -55,6 +55,10 @@ Plans live in the `subscription_plans` collection and are edited on the admin pa
 - The item and photo lines on plan cards are generated from the numbers. Extra lines are checked against the same banned words as the plan claims test (`server/src/data/planClaims.js`).
 
 
+## Home page banners
+
+Banners live in the `banners` collection and are managed on the admin panel's "Home banners" page (`/admin/banners`), up to 20 at a time. Photos are stored in Cloudinary under `bharatshopy/site-banners`, and are deleted when they're replaced or the banner is deleted. A banner shows on the home page only while it's switched on and inside its start and end times. It is also left out while the item or store it links to isn't visible to shoppers. No index or seed is needed.
+
 ## Deployment (one Vercel project)
 
 The client and the API deploy together as one Vercel project, `bharatshopy`, built from the repository root. It serves `www.bharatshopy.com`, `bharatshopy.com` and `*.bharatshopy.com`.

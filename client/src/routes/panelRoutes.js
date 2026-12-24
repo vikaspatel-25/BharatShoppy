@@ -51,6 +51,7 @@ export const ADMIN_NAV = [
     items: [
       { to: "/admin/listings", label: "Listings", icon: "Package" },
       { to: "/admin/categories", label: "Categories", icon: "Tags" },
+      { to: "/admin/banners", label: "Home banners", icon: "Images" },
     ],
   },
   {
@@ -65,7 +66,7 @@ const EXTRA_PAGES = [
 ];
 
 export const VENDOR_PATHS = ["/vendor", "/vendor/items", "/vendor/items/new", "/vendor/items/:productId", "/vendor/store", "/vendor/plan"];
-export const ADMIN_PATHS = ["/admin", "/admin/applications", "/admin/vendors", "/admin/plan-requests", "/admin/plans", "/admin/listings", "/admin/categories", "/admin/audit-log"];
+export const ADMIN_PATHS = ["/admin", "/admin/applications", "/admin/vendors", "/admin/plan-requests", "/admin/plans", "/admin/listings", "/admin/categories", "/admin/banners", "/admin/audit-log"];
 
 /**
  * Which panel and sign-in paths a host serves. A tenant subdomain serves the vendor portal

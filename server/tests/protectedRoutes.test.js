@@ -45,6 +45,14 @@ describe("Protected Routes Table-Driven Access Control Tests (C1)", () => {
     { method: "POST", path: "/admin/listings/prod_1/cancel-delete", role: "admin" },
     { method: "POST", path: "/admin/listings/bulk-delete", role: "admin" },
 
+    // Admin home page banners (BNR1)
+    { method: "GET", path: "/admin/banners", role: "admin" },
+    { method: "POST", path: "/admin/banners", role: "admin" },
+    { method: "POST", path: "/admin/banners/media/sign", role: "admin" },
+    { method: "POST", path: "/admin/banners/reorder", role: "admin" },
+    { method: "PUT", path: "/admin/banners/banner_1", role: "admin" },
+    { method: "DELETE", path: "/admin/banners/banner_1", role: "admin" },
+
     // Vendor store routes
     { method: "GET", path: "/vendor/store/store_0103/subscription", role: "vendor", storeId: "store_0103" },
     { method: "POST", path: "/vendor/store/store_0103/subscription-request", role: "vendor", storeId: "store_0103" },

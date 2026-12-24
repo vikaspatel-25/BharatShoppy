@@ -7,6 +7,15 @@ import {
   editAdminCategory,
   removeAdminCategory,
 } from "../controllers/adminCategoryController.js";
+import {
+  listPublicBanners,
+  listAdminBanners,
+  signBannerUpload,
+  createBanner,
+  updateBanner,
+  reorderBanners,
+  deleteBanner,
+} from "../controllers/bannerController.js";
 import { searchLocations } from "../controllers/locationController.js";
 import { getProducts } from "../controllers/productController.js";
 import { getProductPage } from "../controllers/productPageController.js";
@@ -91,6 +100,7 @@ const router = express.Router();
 // Public Discovery & Marketplace Routes
 router.get("/searchLocations", searchRateLimiter, searchLocations);
 router.get("/categories", publicCategories);
+router.get("/banners", listPublicBanners);
 router.get("/products", (req, res) => getProducts(req, res));
 router.get("/services", (req, res) => getProducts(req, res, "service"));
 router.get("/products/:productId", getProductPage);
@@ -149,6 +159,14 @@ router.get("/admin/categories", requireAdmin, listAdminCategories);
 router.post("/admin/categories", requireAdmin, addAdminCategory);
 router.put("/admin/categories/:id", requireAdmin, editAdminCategory);
 router.delete("/admin/categories/:id", requireAdmin, removeAdminCategory);
+
+// Admin home page banners
+router.get("/admin/banners", requireAdmin, listAdminBanners);
+router.post("/admin/banners", requireAdmin, createBanner);
+router.post("/admin/banners/media/sign", requireAdmin, signBannerUpload);
+router.post("/admin/banners/reorder", requireAdmin, reorderBanners);
+router.put("/admin/banners/:bannerId", requireAdmin, updateBanner);
+router.delete("/admin/banners/:bannerId", requireAdmin, deleteBanner);
 
 // Admin Subscription Control & Verification Desk
 router.get("/admin/subscription-requests", requireAdmin, getAdminPaymentRequests);

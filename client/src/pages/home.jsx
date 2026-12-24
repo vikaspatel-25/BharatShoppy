@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { LoaderCircle, Store, Package, Wrench } from "lucide-react";
 
 import ProductCard from "@/components/productCard";
+import HomeBanners from "@/components/HomeBanners";
 import StoreCard from "@/components/storeCard";
 import { CategoryChips } from "@/pages/services";
 
@@ -357,6 +358,8 @@ function Home() {
       {/* <Header /> */}
 
       <main className="mx-auto max-w-7xl px-3.5 py-5 sm:px-6 sm:py-6 lg:px-8">
+
+        <HomeBanners />
 
         {/* What BharatShopy is, in one line and three steps. Kept short so the listings stay above the fold on a phone. */}
         <section aria-labelledby="home-intro" className="mb-5 rounded-2xl border border-orange-100 bg-orange-50/60 px-4 py-4 sm:px-6">
