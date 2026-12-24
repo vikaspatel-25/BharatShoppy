@@ -257,9 +257,10 @@ function Product() {
   const selectedImageUrl =
     images[selectedImage];
 
-  const attributeEntries = Object.entries(
-    product.attributes || {}
-  );
+  const attributeEntries = Object.entries({
+    ...(product.countryOfOrigin ? { countryOfOrigin: product.countryOfOrigin } : {}),
+    ...product.attributes,
+  });
 
   const priceInfo = getPriceInfo(product.price, product.listingType);
   // Tags that repeat the category or sub-category chips above are not shown twice.

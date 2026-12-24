@@ -86,7 +86,7 @@ describe("AUD1: service-only units on products", () => {
 
   it("accepts a new service priced per hour, and a product priced per day", async () => {
     assert.equal((await add({ productName: "Repair", listingType: "service", price: { min: 300, unit: "hour" } })).statusCode, 201);
-    assert.equal((await add({ productName: "Camera rental", listingType: "product", price: { min: 900, unit: "day" } })).statusCode, 201);
+    assert.equal((await add({ productName: "Camera rental", countryOfOrigin: "India", listingType: "product", price: { min: 900, unit: "day" } })).statusCode, 201);
   });
 
   it("rejects keeping 'hour' when a product's price is saved, and accepts a product unit", async () => {

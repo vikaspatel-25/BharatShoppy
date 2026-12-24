@@ -487,3 +487,52 @@ export async function sendListingRestoredEmail(to, { storeName, productName }) {
 
   return await sendEmail({ to, subject, text, html });
 }
+
+
+/**
+ * Tells a vendor that an item is approved and on the site.
+ */
+export async function sendListingApprovedEmail(to, { storeName, productName }) {
+  const subject = `"${productName}" is approved`;
+  const text = `The BharatShopy team has approved "${productName}" in your store "${storeName}". Customers can see it while it's switched on and your plan is active.`;
+  const html = `
+    <div style="font-family: system-ui, sans-serif; max-width: 500px; margin: 0 auto; padding: 20px;">
+      <h2 style="color: #0f172a;">Your item is approved</h2>
+      <p style="color: #475569;">The BharatShopy team has approved <strong>${escapeHtml(productName)}</strong> in your store <strong>${escapeHtml(storeName)}</strong>. Customers can see it while it's switched on and your plan is active.</p>
+    </div>
+  `;
+
+  if (!getTransporter() && process.env.NODE_ENV !== "production") {
+    console.log(`[DEV EMAIL] Listing approved email sent to ${to} for item: ${productName}`);
+    return { success: true, simulated: true };
+  }
+
+  return await sendEmail({ to, subject, text, html });
+}
+
+/**
+ * Tells a vendor that an item wasn't approved, why, and what to do next.
+ */
+export async function sendListingRejectedEmail(to, { storeName, productName, reason }) {
+  const next = "Fix this in your vendor portal under Items and save. The item is then checked again.";
+  const subject = `"${productName}" was not approved`;
+  const text = `The BharatShopy team did not approve "${productName}" in your store "${storeName}".\n\nReason: ${reason}\n\n${next}`;
+  const html = `
+    <div style="font-family: system-ui, sans-serif; max-width: 500px; margin: 0 auto; padding: 20px;">
+      <h2 style="color: #0f172a;">Your item was not approved</h2>
+      <p style="color: #475569;">The BharatShopy team did not approve <strong>${escapeHtml(productName)}</strong> in your store <strong>${escapeHtml(storeName)}</strong>.</p>
+      <div style="background: #fffbeb; border: 1px solid #fde68a; padding: 16px; border-radius: 8px; margin: 16px 0;">
+        <p style="color: #92400e; margin: 0;"><strong>Reason:</strong></p>
+        <p style="color: #92400e; margin: 4px 0 0 0;">${escapeHtml(reason)}</p>
+      </div>
+      <p style="color: #475569;">${next}</p>
+    </div>
+  `;
+
+  if (!getTransporter() && process.env.NODE_ENV !== "production") {
+    console.log(`[DEV EMAIL] Listing not approved email sent to ${to} for item: ${productName}`);
+    return { success: true, simulated: true };
+  }
+
+  return await sendEmail({ to, subject, text, html });
+}

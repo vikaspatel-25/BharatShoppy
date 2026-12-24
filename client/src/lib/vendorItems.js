@@ -21,6 +21,9 @@ export function isServiceUnitOnProduct(listingType, unit) {
   return listingType !== "service" && SERVICE_ONLY_UNITS.includes(String(unit || "").toLowerCase());
 }
 
+/** Only products made in India can be listed. The server checks the same thing. */
+export const COUNTRY_OF_ORIGIN = "India";
+
 export const DEFAULT_UNITS = { shopkeeper: "piece", farmer: "kg", service_provider: "service" };
 
 export const CATEGORY_PRESETS = PRODUCT_CATEGORIES;
@@ -163,6 +166,7 @@ export function productToForm(product, entityType) {
       imageAssets: [],
       inStock: true,
       isActive: true,
+      madeInIndia: false,
       tags: [],
       attributes: {},
     };
@@ -187,6 +191,7 @@ export function productToForm(product, entityType) {
     imageAssets: Array.isArray(product.imageAssets) ? product.imageAssets : [],
     inStock: product.inStock !== false,
     isActive: product.isActive !== false,
+    madeInIndia: product.countryOfOrigin === COUNTRY_OF_ORIGIN,
     tags: Array.isArray(product.tags) ? product.tags : [],
     attributes: product.attributes && typeof product.attributes === "object" ? product.attributes : {},
   };
@@ -207,6 +212,9 @@ export function validateProductForm(form) {
   }
   if (isServiceUnitOnProduct(form.listingType, form.unit)) {
     errors.unit = `A product can't be priced per ${form.unit}. Choose what the price is per.`;
+  }
+  if (form.listingType !== "service" && !form.madeInIndia) {
+    errors.countryOfOrigin = "Tick this to confirm. Only products made in India can be listed.";
   }
   return errors;
 }
@@ -234,6 +242,7 @@ export function buildProductPayload(form) {
     tags: Array.isArray(form.tags) ? form.tags : [],
     inStock: form.inStock !== false,
     isActive: form.isActive !== false,
+    ...(form.listingType !== "service" && form.madeInIndia ? { countryOfOrigin: COUNTRY_OF_ORIGIN } : {}),
   };
 }
 
@@ -265,10 +274,15 @@ export function removePhoto(form, index) {
   };
 }
 
-/** "active", "inactive" or "hidden" (hidden by an admin, which wins over the vendor's switch). */
+/**
+ * "hidden" (by an admin, which wins over everything), "inactive" (switched off by the vendor),
+ * "pending" (waiting for approval), "rejected" (not approved) or "active" (on the site).
+ */
 export function getItemState(product) {
   if (product?.moderation?.status === "hidden") return "hidden";
-  return product?.isActive === false ? "inactive" : "active";
+  if (product?.isActive === false) return "inactive";
+  const approval = product?.approval?.status;
+  return approval === "pending" || approval === "rejected" ? approval : "active";
 }
 
 /** Items that count toward the plan's limit: every item the vendor hasn't deactivated. */
@@ -413,6 +427,7 @@ export function profileErrorField(message) {
 /** Field errors from a server message on the item routes. */
 export function productErrorField(message) {
   const m = String(message || "").toLowerCase();
+  if (m.includes("country of origin")) return "countryOfOrigin";
   if (m.includes("product name")) return "productName";
   if (m.includes("maximum price")) return "mrp";
   if (m.includes("priced per")) return "unit";

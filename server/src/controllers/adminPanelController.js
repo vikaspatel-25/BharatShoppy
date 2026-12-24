@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { PENDING_FILTER } from "./adminListingController.js";
 import { getSubscriptionState, getRemovalDaysLeft, matchesStatusFilter } from "../services/subscriptionStatus.js";
 import { getPlanNameMap } from "../services/planService.js";
 
@@ -216,11 +217,12 @@ export async function getAdminOverview(req, res) {
     if (!database) return dbUnavailable(res);
     const now = new Date();
 
-    const [applicationsWaiting, planRequestsWaiting, activeItems, hiddenItems, stores] = await Promise.all([
+    const [applicationsWaiting, planRequestsWaiting, activeItems, hiddenItems, listingsWaiting, stores] = await Promise.all([
       database.collection("vendor_applications").countDocuments({ status: "pending" }),
       database.collection("subscription_requests").countDocuments({ status: "pending" }),
       database.collection("products").countDocuments({ isActive: { $ne: false } }),
       database.collection("products").countDocuments({ "moderation.status": "hidden" }),
+      database.collection("products").countDocuments(PENDING_FILTER),
       database
         .collection("stores")
         .find({}, { projection: { subscription: 1, removalStatus: 1 } })
@@ -235,7 +237,7 @@ export async function getAdminOverview(req, res) {
       if (state.isExpiringSoon) storeTotals.expiring += 1;
     }
 
-    return res.json({ applicationsWaiting, planRequestsWaiting, activeItems, hiddenItems, stores: storeTotals });
+    return res.json({ applicationsWaiting, planRequestsWaiting, listingsWaiting, activeItems, hiddenItems, stores: storeTotals });
   } catch (error) {
     console.error("getAdminOverview error:", error);
     return res.status(500).json({ message: "Failed to load the dashboard." });

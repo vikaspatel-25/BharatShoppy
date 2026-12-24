@@ -68,11 +68,22 @@ describe("P6: item form", () => {
   });
 
   it("returns field errors for a missing name, a bad price and an MRP below the price", () => {
-    const base = productToForm(null, "shopkeeper");
+    const base = { ...productToForm(null, "shopkeeper"), madeInIndia: true };
     assert.deepEqual(Object.keys(validateProductForm(base)).sort(), ["price", "productName"]);
     assert.ok(validateProductForm({ ...base, productName: "x", price: "0" }).price);
     assert.ok(validateProductForm({ ...base, productName: "x", price: "100", mrp: "50" }).mrp);
     assert.deepEqual(validateProductForm({ ...base, productName: "x", price: "100", mrp: "150" }), {});
+  });
+
+  it("APR1: a product must be confirmed as made in India, a service needn't be", () => {
+    const base = { ...productToForm(null, "shopkeeper"), productName: "Lamp", price: "50" };
+    assert.ok(validateProductForm(base).countryOfOrigin);
+    assert.equal(validateProductForm({ ...base, listingType: "service", unit: "visit" }).countryOfOrigin, undefined);
+    assert.deepEqual(validateProductForm({ ...base, madeInIndia: true }), {});
+    assert.equal(buildProductPayload({ ...base, madeInIndia: true }).countryOfOrigin, "India");
+    assert.equal("countryOfOrigin" in buildProductPayload({ ...base, listingType: "service", madeInIndia: true }), false);
+    assert.equal(productToForm({ countryOfOrigin: "India" }, "shopkeeper").madeInIndia, true);
+    assert.equal(productToForm({ productName: "Old" }, "shopkeeper").madeInIndia, false);
   });
 
   it("AUD1: flags a product priced in a service-only unit, but not a service", () => {
@@ -125,6 +136,11 @@ describe("P6: item state and upload allowance", () => {
     assert.equal(getItemState({ isActive: false, moderation: { status: "hidden" } }), "hidden");
     assert.equal(getItemState({ isActive: false }), "inactive");
     assert.equal(getItemState({}), "active");
+    assert.equal(getItemState({ approval: { status: "pending" } }), "pending");
+    assert.equal(getItemState({ approval: { status: "rejected" } }), "rejected");
+    assert.equal(getItemState({ approval: { status: "approved" } }), "active");
+    assert.equal(getItemState({ isActive: false, approval: { status: "pending" } }), "inactive");
+    assert.equal(getItemState({ moderation: { status: "hidden" }, approval: { status: "pending" } }), "hidden");
   });
 
   it("counts only items the vendor hasn't switched off, including hidden ones", () => {

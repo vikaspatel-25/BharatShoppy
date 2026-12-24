@@ -23,7 +23,7 @@ const STEPS = [
   {
     icon: Store,
     title: "Add your items",
-    text: "List products, services or farm produce with photos and prices from your phone.",
+    text: "List products, services or farm produce with photos and prices from your phone. Products must be made in India, and each item is checked before customers see it.",
   },
   {
     icon: MessageCircle,

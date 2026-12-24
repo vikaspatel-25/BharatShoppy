@@ -652,3 +652,11 @@ Owner asked Claude to check the live site as a shopper on desktop and phone and 
 - The 404 page has a title. The Sell page no longer says "Free / Free Trial / Basic" for the free plan. The empty Services page links to Sell.
 - Checks: server 357/357, client 125/125, lint exit 0, build passed. Browser walk-through at 1366px and 390px against the real database with every write blocked: no console errors apart from expected 401s and 404s, and no horizontal scroll.
 - Not checked: a real phone, and live data after deploy.
+
+## BNR1 and APR1: Home banners, listing approval, made in India (2026-12-24)
+Owner asked Claude to build these and push them to `main`. Branches `fix/BNR1-home-banners` and `fix/APR1-listing-approval`, on top of `fix/AUD2-presentable`.
+- Banners: `/admin/banners`, `GET /api/banners`, and `HomeBanners.jsx` on the home page. One rule covers which pages a banner may open (`isSafeSitePath`).
+- Approval: the rule is in `catalogVisibility.js` (public pages) and `listingApproval.js` (when an item needs review). Approve and decline are on `/admin/listings`, with a sidebar count, a dashboard notice, a bell notification, an email to the vendor and audit entries.
+- Origin: the server refuses a product without `countryOfOrigin: "India"`. Existing test fixtures gained that field; no assertion was changed.
+- Checks: server 396/396, client 129/129, lint exit 0, build passed. Browser walk-through on a local copy with an in-memory database: vendor adds an item, admin approves it, it appears; a banner is edited with a time window and an item link; home and product pages at 390px.
+- Not checked: a real photo upload to Cloudinary for a banner, swiping on a real phone, and real MongoDB.

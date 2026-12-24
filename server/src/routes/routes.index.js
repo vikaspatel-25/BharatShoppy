@@ -86,7 +86,7 @@ import {
   getNotifications,
   markNotificationRead,
 } from "../controllers/adminActivityController.js";
-import { listListings, hideListing, restoreListing, deleteListing, bulkDeleteListings, cancelListingDeletion } from "../controllers/adminListingController.js";
+import { listListings, approveListing, rejectListing, hideListing, restoreListing, deleteListing, bulkDeleteListings, cancelListingDeletion } from "../controllers/adminListingController.js";
 
 import {
   requireAdmin,
@@ -145,6 +145,8 @@ router.post("/admin/notifications/mark-read", requireAdmin, markNotificationRead
 // Admin listing moderation: hide with a reason, restore, delete after a 7-day hold
 router.get("/admin/listings", requireAdmin, listListings);
 router.post("/admin/listings/bulk-delete", requireAdmin, bulkDeleteListings);
+router.post("/admin/listings/:productId/approve", requireAdmin, approveListing);
+router.post("/admin/listings/:productId/reject", requireAdmin, rejectListing);
 router.post("/admin/listings/:productId/hide", requireAdmin, hideListing);
 router.post("/admin/listings/:productId/restore", requireAdmin, restoreListing);
 router.post("/admin/listings/:productId/cancel-delete", requireAdmin, cancelListingDeletion);

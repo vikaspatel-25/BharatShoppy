@@ -52,7 +52,7 @@ function AdminShell() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!cancelled && data) {
-          setBadges({ applicationsWaiting: data.applicationsWaiting || 0, planRequestsWaiting: data.planRequestsWaiting || 0 });
+          setBadges({ applicationsWaiting: data.applicationsWaiting || 0, planRequestsWaiting: data.planRequestsWaiting || 0, listingsWaiting: data.listingsWaiting || 0 });
         }
       })
       .catch(() => {});

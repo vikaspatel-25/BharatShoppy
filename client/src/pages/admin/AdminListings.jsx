@@ -1,19 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Eye, EyeOff, Loader2, Package, RotateCcw, Trash2 } from "lucide-react";
-import { EmptyState, Field, FilterTabs, LoadingState, Modal, Notice, PageHeader, SearchInput, StatusBadge, inputClass } from "@/components/panel/ui";
+import { useSearchParams } from "react-router-dom";
+import { Check, CheckCircle2, Eye, EyeOff, Loader2, Package, RotateCcw, Trash2, X } from "lucide-react";
+import { DetailList, EmptyState, Field, FilterTabs, LoadingState, Modal, Notice, PageHeader, SearchInput, StatusBadge, inputClass } from "@/components/panel/ui";
 import { ClampedName, EmailWarning, Pager } from "@/components/admin/adminParts";
 import { ItemThumb } from "@/components/vendor/vendorParts";
 import { useToast } from "@/context/ToastContext";
 import { adminRequest } from "@/lib/adminApi";
 import { scrollToTop } from "@/lib/scrollPanel";
-import { formatItemPrice } from "@/lib/vendorItems";
-import { formatDisplayDate } from "@/lib/formatDate";
+import { attributeLabel, formatItemPrice } from "@/lib/vendorItems";
+import { formatDisplayDate, formatDisplayDateTime } from "@/lib/formatDate";
 
 const PAGE_SIZE = 25;
+const STATES = ["all", "pending", "rejected", "visible", "hidden", "deleting"];
 
 export default function AdminListings() {
   const { toast } = useToast();
-  const [state, setState] = useState("all");
+  // Kept in the address, so the bell and the dashboard can open the approval queue directly
+  const [params, setParams] = useSearchParams();
+  const state = STATES.includes(params.get("state")) ? params.get("state") : "all";
+  const [reviewing, setReviewing] = useState(null);
   const [storeId, setStoreId] = useState("");
   const [stores, setStores] = useState([]);
   const [search, setSearch] = useState("");
@@ -38,6 +43,10 @@ export default function AdminListings() {
     }, 300);
     return () => clearTimeout(t);
   }, [search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [state]);
 
   // Stores for the filter
   useEffect(() => {
@@ -94,6 +103,20 @@ export default function AdminListings() {
     }
     setHiding(null);
     await after(r, `“${item.productName}” from ${item.storeName || "this store"} is hidden from customers.`);
+  };
+
+  /** Approve, or decline with a reason. Returns the reason's error text, if any. */
+  const decide = async (item, decision, text) => {
+    setBusyId(item.productId);
+    const r = await adminRequest(`/api/admin/listings/${encodeURIComponent(item.productId)}/${decision}`, {
+      method: "POST",
+      body: { updatedAt: item.updatedAt, ...(decision === "reject" ? { reason: text } : {}) },
+    });
+    setBusyId(null);
+    if (!r.ok && r.status === 400) return r.message;
+    setReviewing(null);
+    await after(r, decision === "approve" ? `“${item.productName}” is approved.` : `“${item.productName}” is declined. The vendor can fix it and send it again.`);
+    return "";
   };
 
   const restore = async (item) => {
@@ -156,7 +179,7 @@ export default function AdminListings() {
 
   return (
     <>
-      <PageHeader title="Listings" description="Hide an item that breaks the rules. Deleted items can be restored for 7 days." />
+      <PageHeader title="Listings" description="Approve new and changed items before customers see them. Hide or delete an item that breaks the rules." />
       {notice && (
         <Notice tone={notice.tone} icon={notice.tone === "success" ? CheckCircle2 : undefined} className="mb-4" onDismiss={() => setNotice(null)}>
           {notice.message}
@@ -171,13 +194,12 @@ export default function AdminListings() {
       <FilterTabs
         label="Moderation state"
         value={state}
-        onChange={(k) => {
-          setState(k);
-          setPage(1);
-        }}
+        onChange={(k) => setParams(k === "all" ? {} : { state: k }, { replace: true })}
         tabs={[
           { key: "all", label: "All" },
-          { key: "visible", label: "Not hidden" },
+          { key: "pending", label: "Waiting for approval" },
+          { key: "rejected", label: "Declined" },
+          { key: "visible", label: "Approved" },
           { key: "hidden", label: "Hidden" },
           { key: "deleting", label: "Being deleted" },
         ]}
@@ -210,7 +232,7 @@ export default function AdminListings() {
       {result === null ? (
         <LoadingState label="Loading listings…" />
       ) : rows.length === 0 ? (
-        <EmptyState icon={Package} title="No listings match" description={query || storeId || state !== "all" ? "Try a different search or filter." : undefined} />
+        <EmptyState icon={Package} title={state === "pending" && !query && !storeId ? "Nothing waiting for approval" : "No listings match"} description={query || storeId || state !== "all" ? "Try a different search or filter." : undefined} />
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-2.5">
@@ -257,12 +279,17 @@ export default function AdminListings() {
                         <StatusBadge tone="danger">Deleting on {formatDisplayDate(item.deleteAfter)}</StatusBadge>
                       ) : item.hidden ? (
                         <StatusBadge tone="danger">Hidden</StatusBadge>
+                      ) : item.approvalStatus === "pending" ? (
+                        <StatusBadge tone="warn">Waiting for approval</StatusBadge>
+                      ) : item.approvalStatus === "rejected" ? (
+                        <StatusBadge tone="danger">Declined</StatusBadge>
                       ) : (
-                        <StatusBadge tone="success">Not hidden</StatusBadge>
+                        <StatusBadge tone="success">Approved</StatusBadge>
                       )}
                       {!item.vendorActive && <StatusBadge tone="neutral">Switched off by vendor</StatusBadge>}
                     </div>
                     {item.hidden && !deleting && item.moderation?.reason && <p className="mt-1 text-sm break-words text-red-800">Reason: {item.moderation.reason}</p>}
+                    {!item.hidden && item.approvalStatus === "rejected" && item.approvalReason && <p className="mt-1 text-sm break-words text-red-800">Reason: {item.approvalReason}</p>}
                   </div>
                   <div className="ml-auto flex shrink-0 items-center gap-2">
                     {deleting ? (
@@ -273,7 +300,11 @@ export default function AdminListings() {
                       <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => restore(item)} aria-label={`Restore ${item.productName}`}>
                         {busy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />} Restore
                       </button>
-                    ) : (
+                    ) : item.approvalStatus === "pending" ? (
+                      <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => setReviewing(item)} aria-label={`Review ${item.productName}`}>
+                        <Eye size={15} aria-hidden="true" /> Review
+                      </button>
+                    ) : item.approvalStatus === "rejected" ? null : (
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
@@ -307,6 +338,8 @@ export default function AdminListings() {
         </>
       )}
       <Pager page={page} totalPages={totalPages} onPage={setPage} total={result?.total} noun="listings" />
+
+      {reviewing && <ReviewModal key={reviewing.productId} item={reviewing} busy={busyId === reviewing.productId} onDecide={decide} onClose={() => setReviewing(null)} />}
 
       {hiding && (
         <Modal
@@ -393,5 +426,105 @@ export default function AdminListings() {
         </Modal>
       )}
     </>
+  );
+}
+
+/** Everything a customer would see on the item, with approve and decline. */
+function ReviewModal({ item, busy, onDecide, onClose }) {
+  const [declining, setDeclining] = useState(false);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const isService = item.listingType === "service";
+
+  const decline = async () => {
+    const text = reason.trim();
+    if (text.length < 5) {
+      setError("Give the vendor a reason of 5 to 500 characters.");
+      return;
+    }
+    setError(await onDecide(item, "reject", text));
+  };
+
+  const spinner = <Loader2 size={16} className="animate-spin" aria-hidden="true" />;
+  return (
+    <Modal
+      title={item.productName}
+      subtitle={`${item.storeName || item.storeId}${item.submittedAt ? ` · sent ${formatDisplayDateTime(item.submittedAt)}` : ""}`}
+      icon={Package}
+      size="lg"
+      busy={busy}
+      onClose={onClose}
+      footer={
+        <div className="flex justify-end gap-2">
+          {declining ? (
+            <>
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setDeclining(false)}>
+                Back
+              </button>
+              <button type="button" className="btn btn-danger" disabled={busy} onClick={decline}>
+                {busy ? spinner : <X size={16} aria-hidden="true" />} Decline item
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setDeclining(true)}>
+                <X size={16} aria-hidden="true" /> Decline
+              </button>
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={async () => setError(await onDecide(item, "approve"))}>
+                {busy ? spinner : <Check size={16} aria-hidden="true" />} Approve
+              </button>
+            </>
+          )}
+        </div>
+      }
+    >
+      {declining ? (
+        <Field id="decline-reason" label="Reason for the vendor" error={error} hint="5 to 500 characters. It's emailed to the vendor.">
+          <textarea
+            id="decline-reason"
+            autoFocus
+            rows={3}
+            maxLength={500}
+            value={reason}
+            onChange={(e) => {
+              setReason(e.target.value);
+              setError("");
+            }}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? "decline-reason-error" : undefined}
+            placeholder="For example, the label shows this is made outside India."
+            className={inputClass(error)}
+          />
+        </Field>
+      ) : (
+        <div className="space-y-4">
+          {error && <Notice tone="error">{error}</Notice>}
+          {item.images.length > 0 && (
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {item.images.map((src, i) => (
+                <li key={src}>
+                  <a href={src} target="_blank" rel="noreferrer" aria-label={`Open photo ${i + 1}`}>
+                    <img src={src} alt={`Photo ${i + 1}`} className="aspect-square w-full rounded-lg border border-stone-200 bg-stone-50 object-contain" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <DetailList
+            rows={[
+              ["Type", isService ? "Service" : "Product"],
+              ["Country of origin", isService ? "" : item.countryOfOrigin || "Not given"],
+              ["Price", formatItemPrice(item)],
+              ["Category", [item.category, item.subCategory].filter(Boolean).join(", ")],
+              ["Brand", item.brand],
+              ...Object.entries(item.attributes || {}).map(([k, v]) => [attributeLabel(k), typeof v === "string" || typeof v === "number" ? String(v) : ""]),
+              ["Search words", item.tags.join(", ")],
+            ]}
+          />
+          {item.shortDescription && <p className="text-sm break-words text-stone-700">{item.shortDescription}</p>}
+          {item.description && item.description !== item.shortDescription && <p className="text-sm break-words whitespace-pre-line text-stone-700">{item.description}</p>}
+        </div>
+      )}
+    </Modal>
   );
 }

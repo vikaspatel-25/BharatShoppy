@@ -12,8 +12,10 @@ import { scrollToTop } from "@/lib/scrollPanel";
 import { countActiveItems, formatItemPrice, getItemState, getUploadAllowance, storeCatalogWords } from "@/lib/vendorItems";
 
 const STATE_BADGE = {
-  active: { tone: "success", label: "Active" },
+  active: { tone: "success", label: "On the site" },
   inactive: { tone: "neutral", label: "Switched off" },
+  pending: { tone: "warn", label: "Waiting for approval" },
+  rejected: { tone: "danger", label: "Not approved" },
   hidden: { tone: "danger", label: "Hidden by BharatShopy" },
 };
 
@@ -48,7 +50,7 @@ export default function VendorItems() {
   const allowance = getUploadAllowance(store, countActiveItems(products));
 
   const counts = useMemo(() => {
-    const c = { all: products.length, active: 0, inactive: 0, hidden: 0 };
+    const c = { all: products.length, active: 0, inactive: 0, pending: 0, rejected: 0, hidden: 0 };
     products.forEach((p) => {
       c[getItemState(p)] += 1;
     });
@@ -72,7 +74,9 @@ export default function VendorItems() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(toMessage(data, `“${product.productName}” couldn't be changed.`));
       setProducts((prev) => prev.map((p) => (p._id === product._id ? { ...p, ...(data.product || {}), isActive } : p)));
-      const msg = isActive ? `“${product.productName}” is switched on and visible to customers.` : `“${product.productName}” is switched off. Customers can't see it now.`;
+      const state = getItemState({ ...product, ...(data.product || {}), isActive });
+      const onText = { pending: "is switched on. Customers will see it once it's approved.", rejected: "is switched on, but it isn't approved yet. Edit it to fix the problem." }[state] || "is switched on and visible to customers.";
+      const msg = isActive ? `“${product.productName}” ${onText}` : `“${product.productName}” is switched off. Customers can't see it now.`;
       setNotice({ tone: "success", message: msg });
       toast.success(msg);
       setConfirmOff(null);
@@ -92,7 +96,7 @@ export default function VendorItems() {
       <PlanBanner store={store} sub={info?.subscription} />
       <PageHeader
         title={words.title}
-        description={`${counts.active} active of ${allowance.limit} allowed on your plan. Switched-off ${words.many} don't count.`}
+        description={`${allowance.used} switched on of ${allowance.limit} allowed on your plan. Switched-off ${words.many} don't count.`}
         actions={
           allowance.allowed ? (
             <Link to="/vendor/items/new" className="btn btn-primary">
@@ -136,7 +140,9 @@ export default function VendorItems() {
             onChange={setTab}
             tabs={[
               { key: "all", label: "All", count: counts.all },
-              { key: "active", label: "Active", count: counts.active },
+              { key: "active", label: "On the site", count: counts.active },
+              ...(counts.pending > 0 ? [{ key: "pending", label: "Waiting for approval", count: counts.pending }] : []),
+              ...(counts.rejected > 0 ? [{ key: "rejected", label: "Not approved", count: counts.rejected }] : []),
               { key: "inactive", label: "Switched off", count: counts.inactive },
               ...(counts.hidden > 0 ? [{ key: "hidden", label: "Hidden", count: counts.hidden }] : []),
             ]}
@@ -181,6 +187,11 @@ export default function VendorItems() {
                         <EyeOff size={14} className="mr-1.5 inline align-[-2px]" aria-hidden="true" />
                         The BharatShopy team hid this {words.one}
                         {item.moderation?.reason ? `: ${item.moderation.reason}` : "."} You can still edit it, but only the BharatShopy team can show it again.
+                      </p>
+                    )}
+                    {state !== "hidden" && item.approval?.status === "rejected" && (
+                      <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm break-words text-red-800">
+                        Not approved{item.approval.reason ? `: ${item.approval.reason}` : "."} Edit it to fix this, then save to send it for approval again.
                       </p>
                     )}
                     <div className="mt-3 flex gap-2 sm:hidden">

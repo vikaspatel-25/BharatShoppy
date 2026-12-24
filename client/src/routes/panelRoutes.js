@@ -49,7 +49,7 @@ export const ADMIN_NAV = [
   {
     heading: "Catalogue",
     items: [
-      { to: "/admin/listings", label: "Listings", icon: "Package" },
+      { to: "/admin/listings", label: "Listings", icon: "Package", badgeKey: "listingsWaiting" },
       { to: "/admin/categories", label: "Categories", icon: "Tags" },
       { to: "/admin/banners", label: "Home banners", icon: "Images" },
     ],

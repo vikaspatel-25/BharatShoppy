@@ -229,7 +229,7 @@ describe("Cloudinary Media Service & Image Lifecycle Tests (H2)", () => {
       {
         _id: "prod_A1",
         storeId: "store_A",
-        productName: "Alpha Watch",
+        productName: "Alpha Watch", countryOfOrigin: "India",
         price: { min: 1000, max: 1500, unit: "piece", currency: "INR" },
         images: ["https://res.cloudinary.com/bharatshopy-test/image/upload/v1/bharatshopy/store_A/watch_front.jpg"],
         imageAssets: [
@@ -428,7 +428,7 @@ describe("Cloudinary Media Service & Image Lifecycle Tests (H2)", () => {
         params: { storeId: "store_A" },
         store: mockDbStores[0], // store_A maxImagesPerProduct is 3
         body: {
-          productName: "Excessive Images Product",
+          productName: "Excessive Images Product", countryOfOrigin: "India",
           price: 500,
           images: ["img1", "img2", "img3", "img4"], // 4 images exceeds limit of 3
         },
@@ -444,7 +444,7 @@ describe("Cloudinary Media Service & Image Lifecycle Tests (H2)", () => {
         params: { storeId: "store_A" },
         store: mockDbStores[0],
         body: {
-          productName: "Base64 Product",
+          productName: "Base64 Product", countryOfOrigin: "India",
           price: 500,
           images: ["data:image/png;base64,dummy..."],
         },
@@ -460,7 +460,7 @@ describe("Cloudinary Media Service & Image Lifecycle Tests (H2)", () => {
         params: { storeId: "store_A" },
         store: mockDbStores[0],
         body: {
-          productName: "New Valid Product",
+          productName: "New Valid Product", countryOfOrigin: "India",
           price: 500,
           images: [
             "https://res.cloudinary.com/bharatshopy-test/image/upload/v1/bharatshopy/store_A/prod1.jpg",

@@ -32,7 +32,7 @@ import {
   validateProductForm,
 } from "@/lib/vendorItems";
 
-const FIELD_ORDER = ["images", "productName", "price", "mrp", "unit"];
+const FIELD_ORDER = ["images", "productName", "countryOfOrigin", "price", "mrp", "unit"];
 
 export default function VendorItemEditor() {
   const { productId } = useParams();
@@ -188,7 +188,12 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
         return;
       }
       const name = data.product?.productName || form.productName.trim();
-      const message = editing ? `Saved your changes to “${name}”.` : `“${name}” is added${form.isActive ? " and visible to customers" : ""}.`;
+      const waiting = data.product?.approval?.status === "pending";
+      const message = waiting
+        ? `“${name}” is ${form.isActive ? "sent for approval. Customers will see it once the BharatShopy team approves it" : "saved, and switched off. It's checked for approval once you switch it on"}.`
+        : editing
+          ? `Saved your changes to “${name}”.`
+          : `“${name}” is added.`;
       toast.success(message);
       await reload().catch(() => {});
       navigate("/vendor/items", { state: { notice: { tone: "success", message } } });
@@ -199,6 +204,8 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
     }
   };
 
+  // Services have no country of origin section, so the later sections move up by one
+  const firstStep = form.listingType === "service" ? 3 : 4;
   const discount = discountPercent(form.price, form.mrp);
   const units = UNIT_PRESETS[effectiveType];
   const detailFields = ITEM_DETAIL_FIELDS[effectiveType];
@@ -228,7 +235,7 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
               {original.productName}
             </span>
           ) : (
-            `It goes live as soon as you save.`
+            "The BharatShopy team checks it before customers can see it."
           )
         }
       />
@@ -254,6 +261,17 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
         <Notice tone="error" className="mb-6">
           The BharatShopy team hid this {words.one}
           {original.moderation?.reason ? `: ${original.moderation.reason}` : "."} Your changes are saved, but only the team can show it again.
+        </Notice>
+      )}
+
+      {editing && original.approval?.status === "rejected" && (
+        <Notice tone="error" className="mb-6">
+          Not approved{original.approval.reason ? `: ${original.approval.reason}` : "."} Fix this and save to send it for approval again.
+        </Notice>
+      )}
+      {editing && getItemState(original) === "active" && (
+        <Notice tone="info" className="mb-6">
+          Customers can&apos;t see this {words.one} while a change is being approved. Changing only the price, stock or “Show to customers” doesn&apos;t need approval.
         </Notice>
       )}
 
@@ -375,7 +393,35 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
           </Field>
         </FormSection>
 
-        <FormSection id="pricing" step={3} title="Price">
+        {form.listingType !== "service" && (
+          <FormSection id="origin" step={3} title="Country of origin: India" description="BharatShopy is only for products made in India.">
+            <div>
+              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-stone-200 p-4 hover:bg-stone-50">
+                <input
+                  id="countryOfOrigin"
+                  type="checkbox"
+                  required
+                  checked={form.madeInIndia}
+                  onChange={(e) => {
+                    set({ madeInIndia: e.target.checked });
+                    clearError("countryOfOrigin");
+                  }}
+                  aria-invalid={Boolean(errors.countryOfOrigin)}
+                  aria-describedby={errors.countryOfOrigin ? "countryOfOrigin-error" : undefined}
+                  className="checkbox"
+                />
+                <span className="text-sm font-medium text-stone-900">I confirm this product is made in India</span>
+              </label>
+              {errors.countryOfOrigin && (
+                <p id="countryOfOrigin-error" className="field-error">
+                  {errors.countryOfOrigin}
+                </p>
+              )}
+            </div>
+          </FormSection>
+        )}
+
+        <FormSection id="pricing" step={firstStep} title="Price">
           <div className="grid gap-5 sm:grid-cols-2">
             <Field id="price" label="Selling price (₹)" error={errors.price}>
               <input
@@ -436,7 +482,7 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
           </fieldset>
         </FormSection>
 
-        <FormSection id="details" step={4} title="Details" description="Optional. Fill in what helps customers decide.">
+        <FormSection id="details" step={firstStep + 1} title="Details" description="Optional. Fill in what helps customers decide.">
           <div className="grid gap-5 sm:grid-cols-2">
             {detailFields.map((f) => (
               <Field key={f.key} id={`attr-${f.key}`} label={f.label} optional className={f.wide ? "sm:col-span-2" : ""}>
@@ -453,7 +499,7 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
           </div>
         </FormSection>
 
-        <FormSection id="description" step={5} title="Description">
+        <FormSection id="description" step={firstStep + 2} title="Description">
           <Field id="shortDescription" label="Short summary" optional hint="One or two sentences shown on the item card.">
             <input id="shortDescription" type="text" value={form.shortDescription} onChange={(e) => set({ shortDescription: e.target.value })} maxLength={300} className={inputClass(false)} />
           </Field>
@@ -462,7 +508,7 @@ function ItemForm({ store, storeId, products, original, sub, reload }) {
           </Field>
         </FormSection>
 
-        <FormSection id="visibility" step={6} title="Search words and visibility">
+        <FormSection id="visibility" step={firstStep + 3} title="Search words and visibility">
           <Field id="tag-input" label="Search words" optional hint="Words customers might search for. Press Enter or Add after each one.">
             <div className="flex gap-2">
               <input

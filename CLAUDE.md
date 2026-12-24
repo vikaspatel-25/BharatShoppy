@@ -43,7 +43,9 @@ Decided 2026-11-06. Do not report these as bugs.
 - **Admin role:** moderation and management only. Admins do not add or edit products from the admin area. Changed 2026-12-22: an admin can delete a listing, as a 7-day recovery hold (hidden at once, restorable, then deleted with its photos by the daily cron).
 - **Payments:** manual. The vendor requests a plan and pays offline, then an admin activates it. No gateway for now. Only an admin can activate or renew.
 - **Quota:** a plan limits total active items. Deactivated items do not count. It never resets monthly.
-- **Listings:** go live instantly while the subscription is active.
+- **Listings:** changed 2026-12-24: a new item goes on the site only after an admin approves it. Changing anything but price, stock or the on/off switch sends it back for approval, and it's off the site meanwhile. Items listed before this rule stay live. A waiting item counts toward the plan.
+- **Made in India:** decided 2026-12-24: a product can be listed only if the vendor confirms its country of origin is India. Services have no origin. The site shows "Only for Make in India".
+- **Home banners:** decided 2026-12-24: the admin manages a slim sliding strip on the home page, with seconds on screen, start and end times, and an optional link to an item, a store or a page on this site.
 - **Expired stores:** the store page stays visible with WhatsApp contact, products are hidden, and no data is deleted.
 - **Deleting a product:** the vendor action stays a soft delete (`isActive: false`).
 - **Vendor removal:** a 7-day hold with listings hidden, then permanent deletion of the profile, listings and media.
@@ -133,6 +135,8 @@ Statuses: `TODO`, `IN PROGRESS`, `IN REVIEW`, `CHANGES REQUESTED`, `DONE`, `BLOC
 | P8 | P2 | Plans in the database and the plan editor | P7 | IN REVIEW | Batch 10 |
 | AUD1 | P1 | Site audit fixes (2026-12-22) | none | IN REVIEW | Owner-authorised, Claude implemented. Branch `fix/AUD1-site-audit-fixes` |
 | GRW1 | P2 | Help shoppers enquire and sellers join (2026-12-22) | AUD1 | IN REVIEW | Owner-authorised, Claude implemented. Branch `fix/GRW1-client-growth` |
+| BNR1 | P1 | Home page banners managed by the admin | AUD2 | IN REVIEW | Owner-authorised, Claude implemented. Branch `fix/BNR1-home-banners` |
+| APR1 | P1 | Listing approval and country of origin India | BNR1 | IN REVIEW | Owner-authorised, Claude implemented. Branch `fix/APR1-listing-approval` |
 | D1 | P1 | Deploy client and server as one Vercel project | none | IN REVIEW | Owner-authorised, Claude implemented. Needs `MONGO_URI` on `bharatshopy` |
 | T0 | P0 | Commit uncommitted work as a baseline | none | DONE | Batch 1 |
 | C3 | P0 | Guard seeding and auto-seeding | T0 | DONE | Batch 1 |

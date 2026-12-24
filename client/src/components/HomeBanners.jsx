@@ -95,7 +95,7 @@ export default function HomeBanners() {
                 loading={i === 0 ? "eager" : "lazy"}
                 draggable={false}
                 onError={() => dropBanner(b._id)}
-                className="aspect-[3/1] w-full object-cover sm:aspect-[6/1]"
+                className="aspect-[3/1] w-full object-cover sm:aspect-[8/1]"
               />
             </picture>
           );

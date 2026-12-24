@@ -128,7 +128,7 @@ async function resolveLinks(database, banners, now = new Date()) {
   const products = productIds.length
     ? await database
         .collection("products")
-        .find({ _id: { $in: productIds } }, { projection: { productName: 1, storeId: 1, isActive: 1, moderation: 1 } })
+        .find({ _id: { $in: productIds } }, { projection: { productName: 1, storeId: 1, isActive: 1, moderation: 1, approval: 1 } })
         .toArray()
     : [];
   const storeIds = [...new Set([...ids("store"), ...products.map((p) => p.storeId)])];

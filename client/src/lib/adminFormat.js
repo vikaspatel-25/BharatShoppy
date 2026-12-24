@@ -54,6 +54,8 @@ export const AUDIT_ACTIONS = {
   "store.renewal_reminder": { label: "Sent renewal reminder", tone: "info" },
   "vendor.remove": { label: "Removed vendor", tone: "danger" },
   "vendor.cancel_removal": { label: "Cancelled removal", tone: "info" },
+  "listing.approve": { label: "Approved listing", tone: "success" },
+  "listing.reject": { label: "Declined listing", tone: "danger" },
   "listing.hide": { label: "Hid listing", tone: "warn" },
   "listing.restore": { label: "Restored listing", tone: "success" },
   "listing.delete": { label: "Deleted listing (7-day hold)", tone: "danger" },

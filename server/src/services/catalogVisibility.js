@@ -14,16 +14,18 @@ import { isSubscriptionCurrent } from "./subscriptionStatus.js";
 
 /**
  * The one rule for whether an item itself may be shown to the public:
- * the vendor hasn't deactivated it, and an admin hasn't hidden it.
+ * the vendor hasn't deactivated it, an admin hasn't hidden it, and it isn't waiting for
+ * approval or declined. Items from before approval existed have no approval field and stay visible.
  * PUBLIC_PRODUCT_FILTER is the same rule as a MongoDB filter.
  */
 export const PUBLIC_PRODUCT_FILTER = Object.freeze({
   isActive: { $ne: false },
   "moderation.status": { $ne: "hidden" },
+  "approval.status": { $nin: ["pending", "rejected"] },
 });
 
 export function isProductPubliclyVisible(product) {
-  return Boolean(product) && product.isActive !== false && product.moderation?.status !== "hidden";
+  return Boolean(product) && product.isActive !== false && product.moderation?.status !== "hidden" && !["pending", "rejected"].includes(product.approval?.status);
 }
 
 export function isStoreSubscriptionActive(store, now = new Date()) {

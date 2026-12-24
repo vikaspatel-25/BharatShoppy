@@ -7,7 +7,7 @@ import mongoose from "mongoose";
  */
 
 const COLLECTION = "admin_notifications";
-export const NOTIFICATION_TYPES = new Set(["new_application", "plan_request", "store_renamed", "system"]);
+export const NOTIFICATION_TYPES = new Set(["new_application", "plan_request", "store_renamed", "listing_submitted", "system"]);
 
 let inMemoryNotifications = [];
 

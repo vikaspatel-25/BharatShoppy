@@ -119,7 +119,7 @@ export default function AdminBanners() {
             const status = STATUS[b.status] || STATUS.off;
             return (
               <li key={b._id} className="card p-4">
-                <img src={b.image.url} alt="" className="aspect-[6/1] w-full rounded-lg bg-stone-100 object-cover" />
+                <img src={b.image.url} alt="" className="aspect-[8/1] w-full rounded-lg bg-stone-100 object-cover" />
                 <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -300,12 +300,12 @@ function BannerForm({ banner, onClose, onSaved }) {
       }
     >
       <form id="banner-form" onSubmit={save} noValidate className="space-y-5">
-        <PhotoField id="banner-image" label="Banner photo" hint="Best size: 1800 × 300. Anything taller is trimmed to fit." ratio="aspect-[6/1]" photo={image} onChange={setImage} />
+        <PhotoField id="banner-image" label="Banner photo" hint="Best size: 1920 × 240. Anything taller is trimmed to fit." ratio="aspect-[8/1]" photo={image} onChange={setImage} />
         <PhotoField
           id="banner-mobile"
           label="Photo for phones"
           optional
-          hint="Best size: 900 × 300. Without it, phones show the middle half of the banner photo."
+          hint="Best size: 900 × 300. Without it, phones show only the middle third of the banner photo."
           ratio="aspect-[3/1]"
           photo={mobileImage}
           fallback={image}

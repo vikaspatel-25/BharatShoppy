@@ -8,6 +8,7 @@ function serviceUnitOnProductMessage(listingType, unit) {
     ? `A product can't be priced per ${u}. Choose what the price is per.`
     : null;
 }
+import { COUNTRY_OF_ORIGIN, originMessage, needsReview, notifyListingSubmitted } from "../services/listingApproval.js";
 import { createAdminNotification } from "../services/notificationService.js";
 import { checkProductUploadQuota } from "../services/quotaService.js";
 import { validateBusinessHours } from "../lib/businessHours.js";
@@ -249,6 +250,7 @@ export async function addVendorProduct(req, res) {
       tags = [],
       inStock = true,
       isActive = true,
+      countryOfOrigin,
     } = body;
 
     // 1. Validate productName
@@ -292,6 +294,10 @@ export async function addVendorProduct(req, res) {
 
     const createUnitError = serviceUnitOnProductMessage(listingType, priceUnit);
     if (createUnitError) return res.status(400).json({ message: createUnitError });
+
+    // Only products made in India can be listed. Services have no country of origin.
+    const createOriginError = originMessage(listingType, countryOfOrigin);
+    if (createOriginError) return res.status(400).json({ message: createOriginError });
 
     // 3. Validate string fields to prevent .trim() crashes on non-strings
     if (brand !== undefined && brand !== null && typeof brand !== "string") {
@@ -388,14 +394,18 @@ export async function addVendorProduct(req, res) {
       tags: Array.isArray(tags) ? tags : [],
       isActive: isActive !== false,
       inStock: inStock !== false,
+      // Not shown to shoppers until an admin approves it
+      approval: { status: "pending", submittedAt: new Date().toISOString() },
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
+    if (newProduct.listingType === "product") newProduct.countryOfOrigin = COUNTRY_OF_ORIGIN;
 
     await productsCollection.insertOne(newProduct);
+    await notifyListingSubmitted(newProduct, store);
 
     return res.status(201).json({
-      message: "Item added successfully",
+      message: "Item sent for approval. It goes on the site once the BharatShopy team approves it.",
       product: newProduct,
     });
   } catch (error) {
@@ -502,6 +512,14 @@ export async function updateVendorProduct(req, res) {
         unit: priceUnit,
         currency: priceCurrency,
       };
+    }
+
+    // Changing what shoppers see sends the item back for approval. Price, stock and the on/off switch don't.
+    const sendForReview = needsReview(existing, updates);
+    const nextType = updates.listingType !== undefined ? updates.listingType : existing.listingType;
+    if (updates.countryOfOrigin !== undefined || sendForReview) {
+      const originError = originMessage(nextType, updates.countryOfOrigin !== undefined ? updates.countryOfOrigin : existing.countryOfOrigin);
+      if (originError) return res.status(400).json({ message: originError });
     }
 
     // 3. Validate string fields
@@ -615,6 +633,8 @@ export async function updateVendorProduct(req, res) {
     if (updates.price !== undefined) {
       updateFields.price = updates.price;
     }
+    if (updates.countryOfOrigin !== undefined && nextType !== "service") updateFields.countryOfOrigin = COUNTRY_OF_ORIGIN;
+    if (sendForReview) updateFields.approval = { status: "pending", submittedAt: updateFields.updatedAt };
 
     let removedAssets = [];
     const existingAssets = Array.isArray(existing.imageAssets) ? existing.imageAssets : [];
@@ -663,8 +683,11 @@ export async function updateVendorProduct(req, res) {
       _id: productId,
       storeId: store._id,
     });
+    // One notice per submission: an item already waiting is only updated
+    if (sendForReview && existing.approval?.status !== "pending") await notifyListingSubmitted(updated || existing, store);
+
     return res.json({
-      message: "Product updated successfully",
+      message: sendForReview ? "Changes sent for approval." : "Product updated successfully",
       product: updated,
     });
   } catch (error) {

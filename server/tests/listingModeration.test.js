@@ -41,7 +41,7 @@ function seed() {
     ],
     vendors: [{ _id: "v1", email: "asha@example.com", storeId: "s1", status: "approved" }],
     products: [
-      { _id: "p_kurta", storeId: "s1", productName: "Silk Kurta", category: "Clothing", isActive: true, price: { min: 900, max: 900, unit: "piece" }, images: ["https://img/kurta.jpg"], updatedAt: "2026-11-10" },
+      { _id: "p_kurta", storeId: "s1", productName: "Silk Kurta", countryOfOrigin: "India", category: "Clothing", isActive: true, price: { min: 900, max: 900, unit: "piece" }, images: ["https://img/kurta.jpg"], updatedAt: "2026-11-10" },
       { _id: "p_saree", storeId: "s1", productName: "Cotton Saree", category: "Clothing", isActive: true, price: { min: 1200, max: 1200, unit: "piece" }, updatedAt: "2026-11-09" },
       { _id: "p_rice", storeId: "s2", productName: "Basmati Rice", category: "Grains", isActive: true, updatedAt: "2026-11-08" },
     ],

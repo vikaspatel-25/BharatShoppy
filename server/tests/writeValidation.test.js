@@ -105,7 +105,7 @@ describe("Write Input Validation Tests (M1)", () => {
       {
         _id: "prod_m1_01",
         storeId: "store_m1_test",
-        productName: "Valid Test Item",
+        productName: "Valid Test Item", countryOfOrigin: "India",
         price: { min: 500, max: 600, unit: "piece", currency: "INR" },
         images: ["https://res.cloudinary.com/test-cloud/image/upload/v1/bharatshopy/store_m1_test/img1.jpg"],
         imageAssets: [{ url: "https://res.cloudinary.com/test-cloud/image/upload/v1/bharatshopy/store_m1_test/img1.jpg", publicId: "bharatshopy/store_m1_test/img1" }],
@@ -252,7 +252,7 @@ describe("Write Input Validation Tests (M1)", () => {
       const req = {
         params: { storeId: "store_m1_test" },
         store: mockStores[0],
-        body: { productName: "   ", price: 100 },
+        body: { productName: "   ", countryOfOrigin: "India", price: 100 },
       };
       const res = createMockRes();
       await addVendorProduct(req, res);
@@ -264,7 +264,7 @@ describe("Write Input Validation Tests (M1)", () => {
       const req = {
         params: { storeId: "store_m1_test" },
         store: mockStores[0],
-        body: { productName: "Zero Price Product", price: 0 },
+        body: { productName: "Zero Price Product", countryOfOrigin: "India", price: 0 },
       };
       const res = createMockRes();
       await addVendorProduct(req, res);
@@ -274,7 +274,7 @@ describe("Write Input Validation Tests (M1)", () => {
       const reqNeg = {
         params: { storeId: "store_m1_test" },
         store: mockStores[0],
-        body: { productName: "Negative Price Product", price: -50 },
+        body: { productName: "Negative Price Product", countryOfOrigin: "India", price: -50 },
       };
       const resNeg = createMockRes();
       await addVendorProduct(reqNeg, resNeg);
@@ -286,7 +286,7 @@ describe("Write Input Validation Tests (M1)", () => {
         params: { storeId: "store_m1_test" },
         store: mockStores[0],
         body: {
-          productName: "Inverted Price Product",
+          productName: "Inverted Price Product", countryOfOrigin: "India",
           price: { min: 500, max: 400 },
         },
       };
@@ -300,7 +300,7 @@ describe("Write Input Validation Tests (M1)", () => {
       const req = {
         params: { storeId: "store_m1_test" },
         store: mockStores[0],
-        body: { productName: "Bad Price Product", price: "free" },
+        body: { productName: "Bad Price Product", countryOfOrigin: "India", price: "free" },
       };
       const res = createMockRes();
       await addVendorProduct(req, res);
@@ -313,7 +313,7 @@ describe("Write Input Validation Tests (M1)", () => {
         params: { storeId: "store_m1_test" },
         store: mockStores[0],
         body: {
-          productName: "Valid Name",
+          productName: "Valid Name", countryOfOrigin: "India",
           price: 150,
           brand: 12345,
         },
@@ -329,7 +329,7 @@ describe("Write Input Validation Tests (M1)", () => {
         params: { storeId: "store_m1_test" },
         store: mockStores[0],
         body: {
-          productName: "Organic Wheat Flour",
+          productName: "Organic Wheat Flour", countryOfOrigin: "India",
           price: 250,
           mrp: 300,
           unit: "kg",

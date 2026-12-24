@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, Circle, Copy, CreditCard, EyeOff, Package, PackageX, PlusCircle, QrCode, Store } from "lucide-react";
+import { CheckCircle2, Circle, CircleAlert, Clock, Copy, CreditCard, EyeOff, Package, PackageX, PlusCircle, QrCode, Store } from "lucide-react";
 import { Notice, PageHeader, StatCard, StatusBadge, UsageBar } from "@/components/panel/ui";
 import { LinkPanel, PlanBanner } from "@/components/vendor/vendorParts";
 import StoreQrModal from "@/components/store/storeQrModal";
@@ -40,6 +40,8 @@ export default function VendorHome() {
   const sub = info?.subscription;
   const active = countActiveItems(products);
   const hidden = products.filter((p) => getItemState(p) === "hidden").length;
+  const waiting = products.filter((p) => getItemState(p) === "pending").length;
+  const rejected = products.filter((p) => getItemState(p) === "rejected").length;
   const inactive = products.length - active;
   const allowance = getUploadAllowance(store, active);
   const storeUrl = getTenantStoreUrl(store);
@@ -123,8 +125,10 @@ export default function VendorHome() {
       )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <StatCard label={`Active ${words.many}`} value={active} icon={Package} />
+        <StatCard label={`Switched-on ${words.many}`} value={active} icon={Package} />
         <StatCard label={`Switched off`} value={inactive} icon={PackageX} />
+        {waiting > 0 && <StatCard label="Waiting for approval" value={waiting} icon={Clock} />}
+        {rejected > 0 && <StatCard label="Not approved" value={rejected} icon={CircleAlert} />}
         {hidden > 0 && <StatCard label="Hidden by BharatShopy" value={hidden} icon={EyeOff} />}
       </div>
 
@@ -146,7 +150,7 @@ export default function VendorHome() {
             </div>
             {!loading && <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>}
           </div>
-          <UsageBar label={`Active ${words.many}`} used={active} limit={allowance.limit} />
+          <UsageBar label={`Switched-on ${words.many}`} used={active} limit={allowance.limit} />
           <Link to="/vendor/plan" className="link mt-4 inline-block text-sm">
             See plans and usage
           </Link>

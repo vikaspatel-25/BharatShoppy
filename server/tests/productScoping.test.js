@@ -37,7 +37,7 @@ describe("Product Write Scoping & Allowlist Tests (H1)", () => {
       {
         _id: "prod_A1",
         storeId: "store_A",
-        productName: "Alpha Product 1",
+        productName: "Alpha Product 1", countryOfOrigin: "India",
         price: { min: 100, max: 120, unit: "piece", currency: "INR" },
         createdAt: "2026-01-01T00:00:00.000Z",
         isActive: true,

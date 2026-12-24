@@ -122,7 +122,7 @@ describe("Batch 3 & 4 Review Fixes Unit Tests (R3)", () => {
           subscription: { status: "active", plan: "starter_free" },
         },
         body: {
-          productName: "Test Product R3",
+          productName: "Test Product R3", countryOfOrigin: "India",
           price: 150,
           images: ["https://res.cloudinary.com/bharatshopy-test/bharatshopy/store_r3/img1.jpg"],
           imageAssets: [

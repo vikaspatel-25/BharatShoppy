@@ -113,7 +113,7 @@ describe("Catalog Quota Behaviour Tests (M2)", () => {
       {
         _id: "prod_active_1",
         storeId: "store_quota_01",
-        productName: "Active Item 1",
+        productName: "Active Item 1", countryOfOrigin: "India",
         price: { min: 100, max: 100, unit: "piece", currency: "INR" },
         images: ["https://res.cloudinary.com/test/image/upload/v1/bharatshopy/store_quota_01/p1.jpg"],
         imageAssets: [{ url: "https://res.cloudinary.com/test/image/upload/v1/bharatshopy/store_quota_01/p1.jpg", publicId: "bharatshopy/store_quota_01/p1" }],
@@ -122,7 +122,7 @@ describe("Catalog Quota Behaviour Tests (M2)", () => {
       {
         _id: "prod_active_2",
         storeId: "store_quota_01",
-        productName: "Active Item 2",
+        productName: "Active Item 2", countryOfOrigin: "India",
         price: { min: 200, max: 200, unit: "piece", currency: "INR" },
         images: ["https://res.cloudinary.com/test/image/upload/v1/bharatshopy/store_quota_01/p2.jpg"],
         imageAssets: [{ url: "https://res.cloudinary.com/test/image/upload/v1/bharatshopy/store_quota_01/p2.jpg", publicId: "bharatshopy/store_quota_01/p2" }],
@@ -136,7 +136,7 @@ describe("Catalog Quota Behaviour Tests (M2)", () => {
       params: { storeId: "store_quota_01" },
       store: mockStores[0],
       body: {
-        productName: "Item 3 Over Limit",
+        productName: "Item 3 Over Limit", countryOfOrigin: "India",
         price: 300,
       },
     };
@@ -167,7 +167,7 @@ describe("Catalog Quota Behaviour Tests (M2)", () => {
       params: { storeId: "store_quota_01" },
       store: mockStores[0],
       body: {
-        productName: "Item 3 After Deactivation",
+        productName: "Item 3 After Deactivation", countryOfOrigin: "India",
         price: 350,
         images: ["https://res.cloudinary.com/test/image/upload/v1/bharatshopy/store_quota_01/p3.jpg"],
         imageAssets: [{ url: "https://res.cloudinary.com/test/image/upload/v1/bharatshopy/store_quota_01/p3.jpg", publicId: "bharatshopy/store_quota_01/p3" }],
@@ -187,7 +187,7 @@ describe("Catalog Quota Behaviour Tests (M2)", () => {
     mockProducts.push({
       _id: "prod_active_3",
       storeId: "store_quota_01",
-      productName: "Active Item 3",
+      productName: "Active Item 3", countryOfOrigin: "India",
       price: { min: 300, max: 300, unit: "piece", currency: "INR" },
       isActive: true,
     });

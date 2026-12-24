@@ -365,6 +365,7 @@ function Home() {
         <section aria-labelledby="home-intro" className="mb-5 rounded-2xl border border-orange-100 bg-orange-50/60 px-4 py-4 sm:px-6">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
+              <p className="mb-1 text-sm font-bold text-orange-700">Only for Make in India</p>
               <h1 id="home-intro" className="text-base font-bold text-[#0f2747] sm:text-lg">
                 Local shops, farmers and services near you
               </h1>

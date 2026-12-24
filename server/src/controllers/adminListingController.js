@@ -1,16 +1,19 @@
 import mongoose from "mongoose";
 import { logAdminAction } from "../services/auditLogService.js";
-import { sendListingHiddenEmail, sendListingRestoredEmail } from "../services/emailService.js";
+import { sendListingApprovedEmail, sendListingHiddenEmail, sendListingRejectedEmail, sendListingRestoredEmail } from "../services/emailService.js";
 import { findVendorByStoreId } from "./vendorAuthController.js";
 import { deleteCloudinaryMedia } from "../services/cloudinaryService.js";
 
 /**
  * Admin listing moderation: see items across all stores, hide one with a reason,
  * and restore it. Hiding is separate from the vendor's own active switch, and a vendor
- * can't undo it. Admins can't add or edit items. Deleting is a 7-day hold (see below).
+ * can't undo it. New and changed items wait here for approval before shoppers see them.
+ * Admins can't add or edit items. Deleting is a 7-day hold (see below).
  */
 
 const MAX_LIMIT = 100;
+/** The approval queue: waiting, switched on by the vendor, and not already hidden or being deleted. */
+export const PENDING_FILTER = Object.freeze({ "approval.status": "pending", isActive: { $ne: false }, "moderation.status": { $ne: "hidden" } });
 const ID_PATTERN = /^[A-Za-z0-9_.:-]{1,120}$/;
 
 function db() {
@@ -39,7 +42,7 @@ export async function listListings(req, res) {
     const search = typeof req.query?.search === "string" ? req.query.search.trim().slice(0, 100) : "";
     const storeId = typeof req.query?.storeId === "string" ? req.query.storeId.trim() : "";
     const state = typeof req.query?.state === "string" ? req.query.state : "all";
-    if (!["all", "visible", "hidden", "deleting"].includes(state)) {
+    if (!["all", "pending", "rejected", "visible", "hidden", "deleting"].includes(state)) {
       return res.status(400).json({ message: `Unknown state filter '${state}'.` });
     }
     if (storeId && !ID_PATTERN.test(storeId)) {
@@ -52,7 +55,12 @@ export async function listListings(req, res) {
     const filter = {};
     if (storeId) filter.storeId = storeId;
     if (state === "hidden") filter["moderation.status"] = "hidden";
-    if (state === "visible") filter["moderation.status"] = { $ne: "hidden" };
+    if (state === "visible") {
+      filter["moderation.status"] = { $ne: "hidden" };
+      filter["approval.status"] = { $nin: ["pending", "rejected"] };
+    }
+    if (state === "pending") Object.assign(filter, PENDING_FILTER);
+    if (state === "rejected") filter["approval.status"] = "rejected";
     if (state === "deleting") filter["adminDeletion.status"] = "scheduled";
 
     const storesCol = database.collection("stores");
@@ -66,9 +74,13 @@ export async function listListings(req, res) {
     const [items, total] = await Promise.all([
       productsCol
         .find(filter, {
-          projection: { productName: 1, images: 1, price: 1, storeId: 1, isActive: 1, moderation: 1, adminDeletion: 1, category: 1, updatedAt: 1, createdAt: 1 },
+          projection: {
+            productName: 1, images: 1, price: 1, storeId: 1, isActive: 1, moderation: 1, adminDeletion: 1, category: 1, updatedAt: 1, createdAt: 1,
+            approval: 1, countryOfOrigin: 1, listingType: 1, brand: 1, subCategory: 1, shortDescription: 1, description: 1, attributes: 1, tags: 1,
+          },
         })
-        .sort({ updatedAt: -1, _id: 1 })
+        // Approvals are first come, first served; everything else is latest first
+        .sort(state === "pending" ? { "approval.submittedAt": 1, _id: 1 } : { updatedAt: -1, _id: 1 })
         .skip(skip)
         .limit(limit)
         .toArray(),
@@ -95,6 +107,19 @@ export async function listListings(req, res) {
         vendorActive: item.isActive !== false,
         hidden: item.moderation?.status === "hidden",
         moderation: item.moderation || null,
+        approvalStatus: item.approval?.status || "approved",
+        approvalReason: item.approval?.reason || null,
+        submittedAt: item.approval?.submittedAt || null,
+        updatedAt: item.updatedAt || null,
+        listingType: item.listingType || null,
+        countryOfOrigin: item.countryOfOrigin || null,
+        images: Array.isArray(item.images) ? item.images : [],
+        brand: item.brand || null,
+        subCategory: item.subCategory || null,
+        shortDescription: item.shortDescription || "",
+        description: item.description || "",
+        attributes: item.attributes || {},
+        tags: Array.isArray(item.tags) ? item.tags : [],
         deleteAfter: item.adminDeletion?.status === "scheduled" ? item.adminDeletion.deleteAfter : null,
       };
     });
@@ -124,6 +149,83 @@ async function loadTarget(req, res) {
   }
   const store = await database.collection("stores").findOne({ _id: product.storeId }, { projection: { storeName: 1, contact: 1 } });
   return { database, product, store };
+}
+
+/**
+ * Shared by approve and reject. Only an item still waiting can be decided, and only as the
+ * admin saw it: a vendor's edit in between changes updatedAt, so the admin looks again.
+ */
+async function decideListing(req, res, { approval, action, email: sendVendorEmail, done }) {
+  const target = await loadTarget(req, res);
+  if (!target) return undefined;
+  const { database, product, store } = target;
+
+  if (product.approval?.status !== "pending") {
+    return res.status(409).json({ message: "This item was already decided." });
+  }
+  const seen = req.body?.updatedAt;
+  const filter = { _id: product._id, "approval.status": "pending", updatedAt: product.updatedAt };
+  const result = seen && seen !== product.updatedAt ? { matchedCount: 0 } : await database.collection("products").updateOne(filter, { $set: { approval } });
+  if (result.matchedCount === 0) {
+    return res.status(409).json({ message: "The vendor changed this item while you were looking at it. Open it again to see the latest version." });
+  }
+
+  let warning = null;
+  const to = await vendorEmailFor(store);
+  if (to) {
+    try {
+      await sendVendorEmail(to, { storeName: store?.storeName || "your store", productName: product.productName || "An item" });
+    } catch (emailErr) {
+      console.error("Failed to send listing decision email:", emailErr);
+      warning = "The email to the vendor could not be sent.";
+    }
+  } else {
+    warning = "No vendor email was found to tell them.";
+  }
+
+  await logAdminAction({
+    req,
+    action,
+    targetType: "listing",
+    targetId: product._id,
+    targetName: product.productName,
+    details: { storeId: product.storeId, storeName: store?.storeName || null, reason: approval.reason, emailFailed: Boolean(warning) },
+  });
+  return res.json({ success: true, message: done, warning });
+}
+
+/** POST /api/admin/listings/:productId/approve  { updatedAt } */
+export async function approveListing(req, res) {
+  try {
+    return await decideListing(req, res, {
+      approval: { status: "approved", decidedAt: new Date().toISOString() },
+      action: "listing.approve",
+      email: sendListingApprovedEmail,
+      done: "Item approved.",
+    });
+  } catch (error) {
+    console.error("approveListing error:", error);
+    return res.status(500).json({ message: "Failed to approve the item." });
+  }
+}
+
+/** POST /api/admin/listings/:productId/reject  { reason, updatedAt } */
+export async function rejectListing(req, res) {
+  try {
+    const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+    if (reason.length < 5 || reason.length > 500) {
+      return res.status(400).json({ message: "Give the vendor a reason of 5 to 500 characters." });
+    }
+    return await decideListing(req, res, {
+      approval: { status: "rejected", reason, decidedAt: new Date().toISOString() },
+      action: "listing.reject",
+      email: (to, info) => sendListingRejectedEmail(to, { ...info, reason }),
+      done: "Item declined.",
+    });
+  } catch (error) {
+    console.error("rejectListing error:", error);
+    return res.status(500).json({ message: "Failed to decline the item." });
+  }
 }
 
 /** POST /api/admin/listings/:productId/hide  { reason } */
